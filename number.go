@@ -3,10 +3,11 @@ package main
 import (
 	"errors"
 	"fmt"
+	"maps"
 	"math/big"
 )
 
-// A value is a number (a *big.Rat, a *surd, or an *approx), a bool, or a ratio.
+// A value is a number (a *big.Rat, a *surd, a *trans, or an *approx), a bool, or a ratio.
 type value any
 
 // A surd is c × ᵏ√r, a real number that is not rational:
@@ -35,21 +36,66 @@ var (
 	errHuge     = errors.New("this root is too large to simplify")
 )
 
-// A calc evaluates one line.
+// A calc evaluates one line, or the body of a function called on that line.
 type calc struct {
-	names map[string]value
+	env   *env
+	local map[string]value // the values of the function being called
+	depth int              // how many calls deep
+	steps *int             // calls so far on this line
 }
+
+func newCalc(e *env) *calc { return &calc{env: e, steps: new(int)} }
 
 func (c *calc) eval(n *node) (value, error) {
 	switch n.op {
 	case "num", "bool":
 		return n.val, nil
 	case "name":
-		v, ok := c.names[n.name]
-		if !ok {
-			return nil, fmt.Errorf("%s is not defined (use let %s = ...)", n.name, n.name)
+		return c.lookup(n.name)
+	case "Σ", "Π":
+		return c.series(n)
+	case "cases":
+		for i := 0; i < len(n.kids); i += 2 {
+			v, err := c.eval(n.kids[i+1])
+			if err != nil {
+				return nil, err
+			}
+			b, ok := v.(bool)
+			if !ok {
+				return nil, fmt.Errorf("if needs a condition that is true or false, not %s", format(v))
+			}
+			if b {
+				return c.eval(n.kids[i])
+			}
 		}
-		return v, nil
+		return nil, errors.New("no case applies")
+	case "chain":
+		a, err := c.eval(n.kids[0])
+		if err != nil {
+			return nil, err
+		}
+		for i, op := range n.ops {
+			b, err := c.eval(n.kids[i+1])
+			if err != nil {
+				return nil, err
+			}
+			ok, err := compare(op, a, b)
+			if err != nil || !ok.(bool) {
+				return ok, err
+			}
+			a = b
+		}
+		return true, nil
+	case "call":
+		var args []value
+		for _, k := range n.kids {
+			v, err := c.eval(k)
+			if err != nil {
+				return nil, err
+			}
+			args = append(args, v)
+		}
+		return c.call(n, args)
 	case "ratio":
 		var vs []value
 		for _, k := range n.kids {
@@ -68,8 +114,14 @@ func (c *calc) eval(n *node) (value, error) {
 	switch n.op {
 	case "neg", "pos":
 		return sign(n.op, a)
-	case "^":
-		return c.pow(a, n.exp)
+	case "!":
+		return factorial(a)
+	case "°":
+		return c.arith("×", a, degree)
+	case "abs":
+		return absolute(a)
+	case "floor", "ceil":
+		return whole(n.op, a)
 	case "%":
 		if !isNumber(a) {
 			return nil, fmt.Errorf("cannot take a percent of %s", format(a))
@@ -84,15 +136,89 @@ func (c *calc) eval(n *node) (value, error) {
 	if err != nil {
 		return nil, err
 	}
-	if isRelop(n.op) {
+	switch {
+	case n.op == "^":
+		return c.power(a, b)
+	case n.op == "mod":
+		return c.mod(a, b)
+	case isRelop(n.op):
 		return compare(n.op, a, b)
 	}
 	return c.arith(n.op, a, b)
 }
 
+// series adds or multiplies the body of Σ or Π, once for each whole number from its lower limit to its upper.
+// With nothing to add, a sum is 0; with nothing to multiply, a product is 1.
+func (c *calc) series(n *node) (value, error) {
+	var lim [2]*big.Int
+	for i := range lim {
+		v, err := c.eval(n.kids[i])
+		if err != nil {
+			return nil, err
+		}
+		x, ok := v.(*big.Rat)
+		if !ok || !x.IsInt() {
+			return nil, fmt.Errorf("the limits of %s are whole numbers, not %s", n.op, format(v))
+		}
+		lim[i] = x.Num()
+	}
+	op, total := "+", value(new(big.Rat))
+	if n.op == "Π" {
+		op, total = "×", big.NewRat(1, 1)
+	}
+	local := map[string]value{}
+	maps.Copy(local, c.local)
+	inner := &calc{env: c.env, local: local, depth: c.depth, steps: c.steps}
+	for k := new(big.Int).Set(lim[0]); k.Cmp(lim[1]) <= 0; k.Add(k, big.NewInt(1)) {
+		if *c.steps++; *c.steps > maxSteps {
+			return nil, errors.New("too many steps")
+		}
+		local[n.name] = new(big.Rat).SetInt(k)
+		v, err := inner.eval(n.kids[2])
+		if err != nil {
+			return nil, err
+		}
+		if total, err = c.arith(op, total, v); err != nil {
+			return nil, err
+		}
+	}
+	return total, nil
+}
+
+// mod returns the remainder a - b⌊a/b⌋, so -7 mod 3 is 2.
+func (c *calc) mod(a, b value) (value, error) {
+	q, err := c.arith("÷", a, b)
+	if err != nil {
+		return nil, err
+	}
+	f, err := whole("floor", q)
+	if err != nil {
+		return nil, err
+	}
+	t, err := c.arith("×", b, f)
+	if err != nil {
+		return nil, err
+	}
+	return c.arith("-", a, t)
+}
+
+// lookup returns the value of a variable.
+func (c *calc) lookup(name string) (value, error) {
+	if v, ok := c.local[name]; ok {
+		return v, nil
+	}
+	if v, ok := c.env.names[name]; ok {
+		return v, nil
+	}
+	if v, ok := constants[name]; ok {
+		return v, nil
+	}
+	return nil, fmt.Errorf("%s is not defined (use let %s = ...)", name, name)
+}
+
 func isNumber(v value) bool {
 	switch v.(type) {
-	case *big.Rat, *surd, *approx:
+	case *big.Rat, *surd, *trans, *approx:
 		return true
 	}
 	return false
@@ -112,10 +238,17 @@ func decimal(v value) *big.Rat {
 	switch v := v.(type) {
 	case *surd:
 		return new(big.Rat).Mul(v.c, approxRoot(new(big.Rat).SetInt(v.r), v.k))
+	case *trans:
+		return v.decimal()
 	case *approx:
 		return v.x
 	}
 	return v.(*big.Rat)
+}
+
+func isZero(v value) bool {
+	x, ok := v.(*big.Rat)
+	return ok && x.Sign() == 0
 }
 
 func isApprox(v value) bool {
@@ -139,6 +272,8 @@ func times(x *big.Rat, v value) value {
 	switch v := v.(type) {
 	case *surd:
 		return &surd{c: new(big.Rat).Mul(x, v.c), k: v.k, r: v.r}
+	case *trans:
+		return &trans{c: new(big.Rat).Mul(x, v.c), pi: v.pi, e: v.e}
 	case *approx:
 		return newApprox(new(big.Rat).Mul(x, v.x))
 	}
@@ -148,8 +283,11 @@ func times(x *big.Rat, v value) value {
 func size(x *big.Rat) int { return max(x.Num().BitLen(), x.Denom().BitLen()) }
 
 func sizeOf(v value) int {
-	if isApprox(v) {
-		return size(decimal(v))
+	switch v := v.(type) {
+	case *approx:
+		return size(v.x)
+	case *trans:
+		return size(v.c)
 	}
 	co, _, r := parts(v)
 	return max(size(co), r.BitLen())
@@ -163,19 +301,28 @@ func (c *calc) arith(op string, a, b value) (value, error) {
 			return nil, fmt.Errorf("cannot %s %s", verbs[op], format(v))
 		}
 	}
-	if isApprox(a) || isApprox(b) {
+	switch {
+	case op == "+" && isZero(a):
+		return b, nil
+	case (op == "+" || op == "-") && isZero(b):
+		return a, nil
+	case op == "-" && isZero(a):
+		return times(big.NewRat(-1, 1), b), nil
+	case isApprox(a) || isApprox(b):
 		return approxArith(op, decimal(a), decimal(b))
 	}
 	var z value
 	var err error
-	switch op {
-	case "+", "-":
+	switch {
+	case isTrans(a) || isTrans(b):
+		z, err = transArith(op, a, b)
+	case op == "+" || op == "-":
 		z, err = c.add(op, a, b)
-	case "×":
+	case op == "×":
 		z, err = c.mul(a, b)
-	case "÷":
+	case op == "÷":
 		if b, err = c.inv(b); err == nil {
-			z, err = c.mul(a, b)
+			z, err = c.arith("×", a, b) // the inverse may be approximate
 		}
 	}
 	if err == nil && sizeOf(z) > limit {
@@ -284,6 +431,17 @@ func (c *calc) pow(v value, e *big.Int) (value, error) {
 		}
 		return newApprox(x), nil
 	}
+	if t, ok := v.(*trans); ok {
+		if !e.IsInt64() || max(e.Int64(), -e.Int64()) > maxIndex {
+			return nil, errTooLarge
+		}
+		x, err := powRat(t.c, e)
+		if err != nil {
+			return nil, err
+		}
+		k := int(e.Int64())
+		return newTrans(x, t.pi*k, t.e*k)
+	}
 	co, k, r := parts(v)
 	x, err := powRat(co, e)
 	if err != nil || k == 1 {
@@ -298,6 +456,29 @@ func (c *calc) pow(v value, e *big.Int) (value, error) {
 		return nil, err
 	}
 	return times(x, s), nil
+}
+
+// power raises v to the power e. A fractional power of an exact number
+// is a radical: 8 to the 2/3 is (∛8)², which is 4. Any other is approximate.
+func (c *calc) power(v, e value) (value, error) {
+	if !isNumber(v) {
+		return nil, fmt.Errorf("cannot raise %s to a power", format(v))
+	}
+	if !isNumber(e) {
+		return nil, fmt.Errorf("cannot use %s as an exponent", format(e))
+	}
+	q, ok := e.(*big.Rat)
+	switch {
+	case ok && q.IsInt():
+		return c.pow(v, q.Num())
+	case ok && !isApprox(v) && !isTrans(v) && q.Denom().Cmp(big.NewInt(maxIndex)) <= 0:
+		w, err := c.pow(v, q.Num())
+		if err != nil {
+			return nil, err
+		}
+		return c.root(w, int(q.Denom().Int64()))
+	}
+	return approxPow(v, e)
 }
 
 func powRat(x *big.Rat, e *big.Int) (*big.Rat, error) {
@@ -337,7 +518,7 @@ func (c *calc) root(v value, k int) (value, error) {
 	if decimal(v).Sign() < 0 && k%2 == 0 {
 		return nil, fmt.Errorf("%s has no real %s", format(v), rootName(k))
 	}
-	if isApprox(v) {
+	if isApprox(v) || isTrans(v) {
 		x := decimal(v)
 		y := approxRoot(new(big.Rat).Abs(x), k)
 		if x.Sign() < 0 {
@@ -538,7 +719,8 @@ func member(op string, v value, set string) (value, error) {
 	if !isNumber(v) {
 		return nil, fmt.Errorf("%s is not a number", format(v))
 	}
-	if isApprox(v) && set != "ℝ" {
+	t, ok := v.(*trans)
+	if (isApprox(v) || ok && t.pi != 0 && t.e != 0) && set != "ℝ" {
 		return nil, fmt.Errorf("cannot tell whether %s is in %s", format(v), set)
 	}
 	x, rational := v.(*big.Rat)
@@ -552,6 +734,12 @@ func member(op string, v value, set string) (value, error) {
 		in = rational && x.IsInt()
 	case "ℕ":
 		in = rational && x.IsInt() && x.Sign() > 0
+	case "ℙ":
+		if rational && x.IsInt() && x.Num().BitLen() > 10000 {
+			return nil, errTooLarge
+		}
+		// Exact below 2⁶⁴; above, no number is known to fool this test.
+		in = rational && x.IsInt() && x.Num().ProbablyPrime(20)
 	}
 	return in == (op == "∈"), nil
 }
@@ -594,6 +782,9 @@ func compare(op string, a, b value) (value, error) {
 func cmpReal(x, y value) (int, error) {
 	if isApprox(x) || isApprox(y) {
 		return decimal(x).Cmp(decimal(y)), nil
+	}
+	if isTrans(x) || isTrans(y) {
+		return cmpTrans(x, y)
 	}
 	c1, k1, r1 := parts(x)
 	c2, k2, r2 := parts(y)

@@ -15,6 +15,8 @@ func format(v value) string {
 		return v.RatString()
 	case *surd:
 		return v.String()
+	case *trans:
+		return v.String()
 	case ratio:
 		var s []string
 		for _, n := range v {
@@ -55,6 +57,45 @@ func (s *surd) String() string {
 	return b.String()
 }
 
+// String writes t the way it is typed: π/6, 2π/3, -π, 3/(2π), π²e.
+// π/6 rather than 1/6π, since 1/6π is read as 1/(6π).
+func (t *trans) String() string {
+	var top, bottom []string
+	for _, f := range []struct {
+		s string
+		k int
+	}{{"π", t.pi}, {"e", t.e}} {
+		switch {
+		case f.k == 1:
+			top = append(top, f.s)
+		case f.k > 1:
+			top = append(top, f.s+sup(f.k))
+		case f.k == -1:
+			bottom = append(bottom, f.s)
+		case f.k < -1:
+			bottom = append(bottom, f.s+sup(-f.k))
+		}
+	}
+	n, d := t.c.Num(), t.c.Denom()
+	s := strings.Join(top, "")
+	switch {
+	case s == "" || !n.IsInt64() || max(n.Int64(), -n.Int64()) != 1:
+		s = n.String() + s
+	case n.Sign() < 0:
+		s = "-" + s
+	}
+	if d.Cmp(big.NewInt(1)) != 0 {
+		bottom = append([]string{d.String()}, bottom...)
+	}
+	switch len(bottom) {
+	case 0:
+		return s
+	case 1:
+		return s + "/" + bottom[0]
+	}
+	return s + "/(" + strings.Join(bottom, "") + ")"
+}
+
 // show writes v the way a book writes an answer: exactly, then as a decimal
 // when that adds something. 3/2 = 1.5, 1/3 ≈ 0.3333333333, 2√2 ≈ 2.828427125.
 // A number with no exact form shows only its decimal: ≈ 2.414213562.
@@ -69,7 +110,7 @@ func show(v value) string {
 			return format(v) + " = " + d
 		}
 		return format(v) + " ≈ " + d
-	case *surd:
+	case *surd, *trans:
 		d, _ := decimalString(decimal(v))
 		return format(v) + " ≈ " + d
 	}

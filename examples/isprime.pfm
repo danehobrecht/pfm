@@ -1,0 +1,3 @@
+let s(n, d) = true if d² > n, false if n/d ∈ ℤ, s(n, d + 1) otherwise
+let n ∈ ℕ
+false if n < 2, s(n, 2) otherwise

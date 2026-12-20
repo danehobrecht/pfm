@@ -1,0 +1,11 @@
+let f(x) = 2x + 1
+f(5)
+let sgn(x) = 1 if x > 0, 0 if x = 0, -1 if x < 0
+sgn(-3)
+let fib(n) = n if n < 2, fib(n - 1) + fib(n - 2) otherwise
+fib(40)
+|-3| + 5! + gcd(12, 18)
+sin 30°
+sin⁻¹(1/2)
+0 ≤ 1/2 < 1
+fahrenheit(37)

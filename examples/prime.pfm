@@ -1,0 +1,6 @@
+let s(n, d) = true if d² > n, false if n/d ∈ ℤ, s(n, d + 1) otherwise
+let prime(n) = false if n < 2, s(n, 2) otherwise
+prime(17)
+prime(91)
+prime(2¹³ - 1)
+2¹³ - 1 ∈ ℙ

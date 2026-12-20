@@ -1,0 +1,2 @@
+go test fuzz v1
+string("let f(n) = f(n % *1)\nf(1)")

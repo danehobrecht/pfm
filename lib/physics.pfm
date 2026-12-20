@@ -1,0 +1,2 @@
+let fahrenheit(c) = 9c/5 + 32
+let celsius(f) = 5(f - 32)/9
