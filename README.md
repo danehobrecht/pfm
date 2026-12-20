@@ -110,17 +110,15 @@ Following *Engineering Mathematics*, 8th edition, by K. A. Stroud and Dexter Boo
 - Scientific notation: `3.2 × 10⁴` as input, and for very large or small decimals.
 - Number bases: `1011₂`, `17₈`, `1F₁₆`.
 
-### Phase 1: functions and logic
-- Functions: `let f(x) = 2x + 1`.
-- Cases, as a textbook writes them: `1 if n = 0`, `n × fact(n - 1) otherwise`.
-- Logic: `∧ ∨ ¬ → ↔`.
-- Checks over a range: `∀n ∈ {1, …, 50}, 2 ∣ n² + n`.
-- Divides: `∣` and `∤`.
+### Phase 1: functions, following Stroud
+- Functions: `let f(x) = 2x + 1`, then `f(5)`.
+- Defining by cases, as a book does: `let abs(x) = x if x ≥ 0, -x otherwise`.
 - Multiplying by placing side by side: `2x`.
-- Text in quotes, printed when a case is true.
-- Factors and primes, from Stroud F.1: prime factorization, GCF, and LCM.
+- Factors from Stroud F.1: `gcd(a, b)` and `lcm(a, b)`.
 
-### Phase 2: sets and lists
+### Phase 2: Book of Proof
+- Logic: `¬ ∧ ∨ ⇒ ⇔`. `x > 2 ⇒ x² > 4` is `true` or `false`.
+- Ranges and checks over them: `∀n ∈ {1, …, 50}, 2 ∣ n² + n`. Divides: `∣` and `∤`.
 - Finite sets: `{1, 2, 3}`, with `∪ ∩ ⊆ ∈`.
 - Set-builder notation: `{n ∈ {1, …, 100} : 2 ∣ n}`.
 - Set size: `|A|`.
