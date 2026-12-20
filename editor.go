@@ -436,22 +436,23 @@ const menuRows = 8
 var fills = []struct{ name, value string }{{"power", "n"}, {"sub", "k=1"}, {"base", "2"}}
 
 // menuAt returns the menu for a colon before pos, as in :su, or nil.
-// A space, a second colon, or any other character closes it.
+// A space, a second colon, or any other character closes it, and so does a
+// digit just after the colon, as in the ratio 3:4, since no name starts with one.
 func menuAt(line []rune, pos int) *menu {
 	i := pos
 	for i > 0 && isMenuName(line[i-1]) {
 		i--
 	}
-	if i == 0 || line[i-1] != ':' {
+	if i == 0 || line[i-1] != ':' || i < pos && isDigit(line[i]) {
 		return nil
 	}
 	if j := i - 1; j > 0 && isMenuName(line[j-1]) {
-		// A closing colon, as in :sum:, or a ratio written 3:4, opens no menu.
+		// A closing colon, as in :sum:, opens no menu.
 		k := j
 		for k > 0 && isMenuName(line[k-1]) {
 			k--
 		}
-		if k > 0 && line[k-1] == ':' || k < j && isDigit(line[j-1]) {
+		if k > 0 && line[k-1] == ':' {
 			return nil
 		}
 	}
