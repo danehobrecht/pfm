@@ -143,10 +143,6 @@ func statement(line string, names map[string]value) (string, error) {
 		}
 		name = t.text
 	}
-	approx := p.isOp("≈") && name == ""
-	if approx {
-		p.next()
-	}
 	n, err := p.expr()
 	if err != nil {
 		return "", err
@@ -154,7 +150,7 @@ func statement(line string, names map[string]value) (string, error) {
 	if err := p.end(); err != nil {
 		return "", err
 	}
-	c := &calc{names: names, approx: approx}
+	c := &calc{names: names}
 	v, err := c.eval(n)
 	if err != nil {
 		return "", err
@@ -163,7 +159,7 @@ func statement(line string, names map[string]value) (string, error) {
 		names[name] = v
 		return "", nil
 	}
-	return c.show(v)
+	return show(v), nil
 }
 
 // Shortcodes
@@ -177,7 +173,6 @@ var shortcodes = map[string]string{
 	"greaterequal": "≥",
 	"squared":      "²",
 	"cubed":        "³",
-	"approx":       "≈",
 	"repeat":       string(bar),
 	"squareroot":   "√",
 	"cuberoot":     "∛",
@@ -645,7 +640,7 @@ func (p *parser) end() error {
 	case t.kind == tSup && prev.kind == tSup:
 		return errors.New("write one exponent, like 2²³, or use parentheses, like (2²)³")
 	case t.kind == tOp && t.text == "≈":
-		return errors.New("≈ must start a line without let, like ≈ 1/3")
+		return errApprox
 	}
 	return fmt.Errorf("put a symbol like + or × between %s and %s", prev.text, t.text)
 }
@@ -661,7 +656,7 @@ func (p *parser) wantValue(t token) error {
 		return word(t)
 	case t.kind != tOp:
 	case t.text == "≈":
-		return errors.New("≈ must start a line without let, like ≈ 1/3")
+		return errApprox
 	case isSet(t.text):
 		return fmt.Errorf("%s is a set; use it after ∈, like 5 ∈ %s", t.text, t.text)
 	case t.text == "-" || t.text == "+":
@@ -680,6 +675,8 @@ func (p *parser) wantValue(t token) error {
 	}
 	return fmt.Errorf("%s needs something before it", t.text)
 }
+
+var errApprox = errors.New("≈ is not supported yet; pfm shows the decimal with each answer, like 1/3 ≈ 0.3333333333")
 
 func word(t token) error {
 	switch t.text {

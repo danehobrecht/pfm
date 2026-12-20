@@ -6,7 +6,7 @@ import (
 	"math/big"
 )
 
-// A value is a number (a *big.Rat or a *surd), a bool, or a ratio.
+// A value is a number (a *big.Rat, a *surd, or an *approx), a bool, or a ratio.
 type value any
 
 // A surd is c × ᵏ√r, a real number that is not rational:
@@ -16,6 +16,10 @@ type surd struct {
 	k int
 	r *big.Int
 }
+
+// An approx is a decimal approximation, for a number pfm cannot write exactly,
+// such as 1 + √2. It keeps 30 significant digits.
+type approx struct{ x *big.Rat }
 
 // A ratio such as 3 : 4, kept in lowest terms.
 type ratio []*big.Int
@@ -28,14 +32,12 @@ const limit = 1_000_000
 
 var (
 	errTooLarge = errors.New("result too large")
-	errHuge     = errors.New("this root is too large to simplify; start the line with ≈")
+	errHuge     = errors.New("this root is too large to simplify")
 )
 
 // A calc evaluates one line.
 type calc struct {
-	names   map[string]value
-	approx  bool // the line asks for a rounded result, so approximate what cannot be exact
-	inexact bool // an approximation was made
+	names map[string]value
 }
 
 func (c *calc) eval(n *node) (value, error) {
@@ -90,10 +92,35 @@ func (c *calc) eval(n *node) (value, error) {
 
 func isNumber(v value) bool {
 	switch v.(type) {
-	case *big.Rat, *surd:
+	case *big.Rat, *surd, *approx:
 		return true
 	}
 	return false
+}
+
+// newApprox rounds x to 30 significant digits, so approximations stay small.
+func newApprox(x *big.Rat) *approx {
+	if x.Sign() == 0 {
+		return &approx{x}
+	}
+	p := sigPlaces(x, digits)
+	return &approx{new(big.Rat).Mul(new(big.Rat).SetInt(rounded(x, p)), pow10(-p))}
+}
+
+// decimal returns the number v as a fraction, approximating a surd.
+func decimal(v value) *big.Rat {
+	switch v := v.(type) {
+	case *surd:
+		return new(big.Rat).Mul(v.c, approxRoot(new(big.Rat).SetInt(v.r), v.k))
+	case *approx:
+		return v.x
+	}
+	return v.(*big.Rat)
+}
+
+func isApprox(v value) bool {
+	_, ok := v.(*approx)
+	return ok
 }
 
 // parts returns the number v as c × ᵏ√r. A fraction is c × ¹√1.
@@ -109,8 +136,11 @@ func times(x *big.Rat, v value) value {
 	if x.Sign() == 0 {
 		return new(big.Rat)
 	}
-	if s, ok := v.(*surd); ok {
-		return &surd{c: new(big.Rat).Mul(x, s.c), k: s.k, r: s.r}
+	switch v := v.(type) {
+	case *surd:
+		return &surd{c: new(big.Rat).Mul(x, v.c), k: v.k, r: v.r}
+	case *approx:
+		return newApprox(new(big.Rat).Mul(x, v.x))
 	}
 	return new(big.Rat).Mul(x, v.(*big.Rat))
 }
@@ -118,6 +148,9 @@ func times(x *big.Rat, v value) value {
 func size(x *big.Rat) int { return max(x.Num().BitLen(), x.Denom().BitLen()) }
 
 func sizeOf(v value) int {
+	if isApprox(v) {
+		return size(decimal(v))
+	}
 	co, _, r := parts(v)
 	return max(size(co), r.BitLen())
 }
@@ -129,6 +162,9 @@ func (c *calc) arith(op string, a, b value) (value, error) {
 		if !isNumber(v) {
 			return nil, fmt.Errorf("cannot %s %s", verbs[op], format(v))
 		}
+	}
+	if isApprox(a) || isApprox(b) {
+		return approxArith(op, decimal(a), decimal(b))
 	}
 	var z value
 	var err error
@@ -148,7 +184,26 @@ func (c *calc) arith(op string, a, b value) (value, error) {
 	return z, err
 }
 
-// add adds or subtracts. Unlike surds, as in 1 + √2, add only when approximating.
+// approxArith does arithmetic on approximations.
+func approxArith(op string, x, y *big.Rat) (value, error) {
+	z := new(big.Rat)
+	switch op {
+	case "+":
+		z.Add(x, y)
+	case "-":
+		z.Sub(x, y)
+	case "×":
+		z.Mul(x, y)
+	case "÷":
+		if y.Sign() == 0 {
+			return nil, errors.New("cannot divide by zero")
+		}
+		z.Quo(x, y)
+	}
+	return newApprox(z), nil
+}
+
+// add adds or subtracts. Unlike surds, as in 1 + √2, have no exact sum, so they are approximated.
 func (c *calc) add(op string, x, y value) (value, error) {
 	c1, k1, r1 := parts(x)
 	c2, k2, r2 := parts(y)
@@ -164,10 +219,7 @@ func (c *calc) add(op string, x, y value) (value, error) {
 		}
 		return times(co, &surd{c: big.NewRat(1, 1), k: k1, r: r1}), nil
 	}
-	if !c.approx {
-		return nil, fmt.Errorf("%s %s %s cannot be written exactly; start the line with ≈", format(x), op, format(y))
-	}
-	return c.add(op, c.approximate(x), c.approximate(y))
+	return approxArith(op, decimal(x), decimal(y))
 }
 
 func (c *calc) mul(x, y value) (value, error) {
@@ -178,11 +230,8 @@ func (c *calc) mul(x, y value) (value, error) {
 		return co, nil
 	}
 	k := k1 / gcd(k1, k2) * k2
-	if k > maxIndex && c.approx {
-		return c.mul(c.approximate(x), c.approximate(y))
-	}
 	if k > maxIndex {
-		return nil, errors.New("a root this deep is not supported")
+		return approxArith("×", decimal(x), decimal(y))
 	}
 	if r1.BitLen()*(k/k1)+r2.BitLen()*(k/k2) > limit {
 		return nil, errTooLarge
@@ -227,6 +276,13 @@ func sign(op string, v value) (value, error) {
 func (c *calc) pow(v value, e *big.Int) (value, error) {
 	if !isNumber(v) {
 		return nil, fmt.Errorf("cannot raise %s to a power", format(v))
+	}
+	if isApprox(v) {
+		x, err := powRat(decimal(v), e)
+		if err != nil {
+			return nil, err
+		}
+		return newApprox(x), nil
 	}
 	co, k, r := parts(v)
 	x, err := powRat(co, e)
@@ -278,10 +334,18 @@ func (c *calc) root(v value, k int) (value, error) {
 	if !isNumber(v) {
 		return nil, fmt.Errorf("cannot take the %s of %s", rootName(k), format(v))
 	}
-	co, k1, r := parts(v)
-	if co.Sign() < 0 && k%2 == 0 {
+	if decimal(v).Sign() < 0 && k%2 == 0 {
 		return nil, fmt.Errorf("%s has no real %s", format(v), rootName(k))
 	}
+	if isApprox(v) {
+		x := decimal(v)
+		y := approxRoot(new(big.Rat).Abs(x), k)
+		if x.Sign() < 0 {
+			y.Neg(y)
+		}
+		return newApprox(y), nil
+	}
+	co, k1, r := parts(v)
 	if k1*k > maxIndex {
 		return nil, errors.New("a root this deep is not supported")
 	}
@@ -310,13 +374,12 @@ func rootName(k int) string {
 	return fmt.Sprintf("%dth root", k)
 }
 
-// radical is the package function radical, but when approximating
-// it approximates a root too large to simplify.
+// radical is the package function radical,
+// but it approximates a root too large to simplify.
 func (c *calc) radical(q *big.Rat, k int) (value, error) {
 	v, err := radical(q, k)
-	if err == errHuge && c.approx {
-		c.inexact = true
-		return approxRoot(q, k), nil
+	if err == errHuge {
+		return newApprox(approxRoot(q, k)), nil
 	}
 	return v, err
 }
@@ -441,16 +504,6 @@ func approxRoot(q *big.Rat, k int) *big.Rat {
 	return new(big.Rat).SetFrac(iroot(m, k), new(big.Int).Mul(d, ten))
 }
 
-// approximate returns v as a fraction, approximating a surd.
-func (c *calc) approximate(v value) value {
-	s, ok := v.(*surd)
-	if !ok {
-		return v
-	}
-	c.inexact = true
-	return new(big.Rat).Mul(s.c, approxRoot(new(big.Rat).SetInt(s.r), s.k))
-}
-
 func makeRatio(vs []value) (value, error) {
 	l := big.NewInt(1)
 	for _, v := range vs {
@@ -485,6 +538,9 @@ func member(op string, v value, set string) (value, error) {
 	if !isNumber(v) {
 		return nil, fmt.Errorf("%s is not a number", format(v))
 	}
+	if isApprox(v) && set != "ℝ" {
+		return nil, fmt.Errorf("cannot tell whether %s is in %s", format(v), set)
+	}
 	x, rational := v.(*big.Rat)
 	in := false
 	switch set {
@@ -503,6 +559,8 @@ func member(op string, v value, set string) (value, error) {
 func compare(op string, a, b value) (value, error) {
 	var c int
 	switch {
+	case isNumber(a) && isNumber(b) && (isApprox(a) || isApprox(b)) && (op == "=" || op == "≠"):
+		return nil, fmt.Errorf("cannot tell whether %s and %s are equal, since one is approximate", format(a), format(b))
 	case isNumber(a) && isNumber(b):
 		var err error
 		if c, err = cmpReal(a, b); err != nil {
@@ -534,6 +592,9 @@ func compare(op string, a, b value) (value, error) {
 // cmpReal compares two numbers, either of which may be a surd,
 // by raising both to a power that clears their roots.
 func cmpReal(x, y value) (int, error) {
+	if isApprox(x) || isApprox(y) {
+		return decimal(x).Cmp(decimal(y)), nil
+	}
 	c1, k1, r1 := parts(x)
 	c2, k2, r2 := parts(y)
 	if k1 == 1 && k2 == 1 {

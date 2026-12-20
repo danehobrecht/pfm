@@ -7,7 +7,8 @@ import (
 	"strings"
 )
 
-// format writes v exactly: 7/2, 2√3/3, 3 : 4, true.
+// format writes v exactly, as it is typed: 7/2, 2√3/3, 3 : 4, true.
+// An approximation starts with ≈.
 func format(v value) string {
 	switch v := v.(type) {
 	case *big.Rat:
@@ -20,6 +21,9 @@ func format(v value) string {
 			s = append(s, n.String())
 		}
 		return strings.Join(s, " : ")
+	case *approx:
+		d, _ := decimalString(v.x)
+		return "≈ " + d
 	case bool:
 		return strconv.FormatBool(v)
 	}
@@ -51,27 +55,38 @@ func (s *surd) String() string {
 	return b.String()
 }
 
-// show writes v exactly, or, on a line that starts with ≈, as a decimal
-// to 10 significant figures. Very large and very small numbers use
-// scientific notation: ≈ 1.2676506 × 10³⁰. The ≈ stays only when the decimal is not exact.
-func (c *calc) show(v value) (string, error) {
-	if !c.approx {
-		return format(v), nil
+// show writes v the way a book writes an answer: exactly, then as a decimal
+// when that adds something. 3/2 = 1.5, 1/3 ≈ 0.3333333333, 2√2 ≈ 2.828427125.
+// A number with no exact form shows only its decimal: ≈ 2.414213562.
+func show(v value) string {
+	switch v := v.(type) {
+	case *big.Rat:
+		if v.IsInt() {
+			return format(v)
+		}
+		d, exact := decimalString(v)
+		if exact {
+			return format(v) + " = " + d
+		}
+		return format(v) + " ≈ " + d
+	case *surd:
+		d, _ := decimalString(decimal(v))
+		return format(v) + " ≈ " + d
 	}
-	if !isNumber(v) {
-		return "", fmt.Errorf("≈ needs a number, not %s", format(v))
-	}
-	x := c.approximate(v).(*big.Rat)
+	return format(v)
+}
+
+// decimalString writes x to 10 significant figures, without trailing zeros,
+// and reports whether that is exact. Very large and very small numbers
+// use scientific notation: 1.2676506 × 10³⁰.
+func decimalString(x *big.Rat) (string, bool) {
 	p := sigPlaces(x, 10)
 	m := rounded(x, p)
 	s := fixed(m, p)
 	if e := lead(new(big.Rat).Mul(new(big.Rat).SetInt(m), pow10(-p))); e >= 10 || e < -5 {
 		s = fixed(m, p+e) + " × 10" + sup(e)
 	}
-	if !equal(m, p, x) || c.inexact {
-		s = "≈ " + s
-	}
-	return s, nil
+	return s, equal(m, p, x)
 }
 
 // lead returns e with 10ᵉ ≤ |x| < 10ᵉ⁺¹, for x ≠ 0.

@@ -16,7 +16,7 @@ Run `pfm` alone to type math and see each answer:
 
     $ ./pfm
     pfm> √8
-    2√2
+    2√2 ≈ 2.828427125
     pfm> let x = 4
     pfm> x² + 1
     17
@@ -42,7 +42,7 @@ Write one statement per line. This file:
 prints:
 
     11
-    7/2
+    7/2 = 3.5
     17
     true
 
@@ -61,7 +61,6 @@ If a symbol is on your keyboard, type it. If not, type its name between colons:
     :squareroot:    √
     :cuberoot:      ∛
     :fourthroot:    ∜
-    :approx:        ≈
     :repeat:        a bar over the digit before it: 0.3̅
     :base2:         ₂
     :base16:        ₁₆
@@ -77,17 +76,21 @@ and so on. A capital first letter gives a capital: `:Delta:` Δ, `:Omega:` Ω.
 
 As on a calculator, `*` also means × and `/` also means ÷.
 
-Results are exact. Start a line with ≈ to see a decimal instead:
+Each answer is exact, followed by its decimal, the way a book writes it:
 
-    ≈ √2        ≈ 1.414213562
-    ≈ 2¹⁰⁰      ≈ 1.2676506 × 10³⁰
+    3/2         3/2 = 1.5
+    1/3         1/3 ≈ 0.3333333333
+    √8          2√2 ≈ 2.828427125
+    1 + √2      ≈ 2.414213562
+
+A number with no exact form, like 1 + √2, shows only its decimal.
 
 More examples are in `examples/`.
 
 ## Features
 
 ### Phase 0: arithmetic (done)
-- Exact fractions: `7 ÷ 2` is `7/2`, never `3.5`.
+- Exact fractions: `7 ÷ 2` is `7/2 = 3.5`, never a rounded `3.4999…`.
 - `+ - × ÷` and superscript powers, in the order math uses.
 - Comparisons: `= ≠ < > ≤ ≥`.
 - Names: `let x = 4`.
@@ -98,13 +101,13 @@ More examples are in `examples/`.
 ### Phase 0, continued: the rest of Stroud's Programme F.1 Arithmetic (done)
 Following *Engineering Mathematics*, 8th edition, by K. A. Stroud and Dexter Booth, in American notation and terms.
 - Parentheses around a negative after an operation: `5 - (-3)`, not `5 - -3`.
-- Estimating: `≈ √2` is `≈ 1.414213562`.
+- Estimating: each answer shows its decimal, as in `√2 ≈ 1.414213562`.
 - A fraction of a quantity: `3/4 of 20`.
 - Ratios `3 : 4` and percents `25%`.
 - Decimals read exactly: `1.25` is `5/4`, and the repeating `0.3̅` is `1/3`.
 - Rational, irrational, and real numbers: `√2 ∈ ℚ` is `false`.
 - Radicals, kept exact: `√8` is `2√2`, and `√(1/3)` is `√3/3`.
-- Scientific notation: `3.2 × 10⁴` as input, and for very large or small results after `≈`.
+- Scientific notation: `3.2 × 10⁴` as input, and for very large or small decimals.
 - Number bases: `1011₂`, `17₈`, `1F₁₆`.
 
 ### Phase 1: functions and logic
@@ -133,7 +136,7 @@ Following *Engineering Mathematics*, 8th edition, by K. A. Stroud and Dexter Boo
 
 ### Ideas, not yet in a phase
 - Fractional exponents, like 8 to the power 2/3. Today, write `(∛8)²`.
-- Adding unlike radicals exactly: `1 + √2`. Today, start the line with `≈`.
+- Adding unlike radicals exactly: `1 + √2`. Today it shows `≈ 2.414213562`.
 - Exponents that are names: `2ⁿ⁻¹`.
 - Absolute value `|x|` and factorial `n!`.
 - Sums and products: `Σ`, `Π`.
