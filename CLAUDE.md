@@ -7,6 +7,7 @@
 
 # PROJECT
 - pfm is math as it already is.
+- Use American math notation and terms.
 - Extend math only where undeniably necessary.
 - Write for the average person, not programmers.
 - Express everything as math writes it, even functions.

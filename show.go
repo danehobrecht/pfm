@@ -1,0 +1,152 @@
+package main
+
+import (
+	"fmt"
+	"math/big"
+	"strconv"
+	"strings"
+)
+
+// format writes v exactly: 7/2, 2√3/3, 3 : 4, true.
+func format(v value) string {
+	switch v := v.(type) {
+	case *big.Rat:
+		return v.RatString()
+	case *surd:
+		return v.String()
+	case ratio:
+		var s []string
+		for _, n := range v {
+			s = append(s, n.String())
+		}
+		return strings.Join(s, " : ")
+	case bool:
+		return strconv.FormatBool(v)
+	}
+	return fmt.Sprint(v)
+}
+
+// String writes s the way it is typed: 2√3/3, -∛2, 2 × ⁵√3.
+func (s *surd) String() string {
+	rad := map[int]string{2: "√", 3: "∛", 4: "∜"}[s.k]
+	if rad == "" {
+		rad = sup(s.k) + "√"
+	}
+	rad += s.r.String()
+	n := s.c.Num()
+	var b strings.Builder
+	switch {
+	case n.IsInt64() && n.Int64() == 1:
+	case n.IsInt64() && n.Int64() == -1:
+		b.WriteString("-")
+	case s.k > 4:
+		b.WriteString(n.String() + " × ")
+	default:
+		b.WriteString(n.String())
+	}
+	b.WriteString(rad)
+	if !s.c.IsInt() {
+		b.WriteString("/" + s.c.Denom().String())
+	}
+	return b.String()
+}
+
+// show writes v exactly, or, on a line that starts with ≈, as a decimal
+// to 10 significant figures. Very large and very small numbers use
+// scientific notation: ≈ 1.2676506 × 10³⁰. The ≈ stays only when the decimal is not exact.
+func (c *calc) show(v value) (string, error) {
+	if !c.approx {
+		return format(v), nil
+	}
+	if !isNumber(v) {
+		return "", fmt.Errorf("≈ needs a number, not %s", format(v))
+	}
+	x := c.approximate(v).(*big.Rat)
+	p := sigPlaces(x, 10)
+	m := rounded(x, p)
+	s := fixed(m, p)
+	if e := lead(new(big.Rat).Mul(new(big.Rat).SetInt(m), pow10(-p))); e >= 10 || e < -5 {
+		s = fixed(m, p+e) + " × 10" + sup(e)
+	}
+	if !equal(m, p, x) || c.inexact {
+		s = "≈ " + s
+	}
+	return s, nil
+}
+
+// lead returns e with 10ᵉ ≤ |x| < 10ᵉ⁺¹, for x ≠ 0.
+func lead(x *big.Rat) int {
+	if x.Sign() == 0 {
+		return 0
+	}
+	a := new(big.Rat).Abs(x)
+	e := int(float64(a.Num().BitLen()-a.Denom().BitLen()) * 0.30103)
+	for a.Cmp(pow10(e)) < 0 {
+		e--
+	}
+	for a.Cmp(pow10(e+1)) >= 0 {
+		e++
+	}
+	return e
+}
+
+// sigPlaces returns the decimal places that keep n significant figures of x.
+func sigPlaces(x *big.Rat, n int) int {
+	p := n - 1 - lead(x)
+	if m := rounded(x, p); new(big.Int).Abs(m).Cmp(pow10(n).Num()) == 0 {
+		p-- // rounding carried a digit, as 9.99 to 10.0
+	}
+	return p
+}
+
+// pow10 returns 10ᵖ, for any whole p.
+func pow10(p int) *big.Rat {
+	t := new(big.Rat).SetInt(ipow(big.NewInt(10), max(p, -p)))
+	if p < 0 {
+		t.Inv(t)
+	}
+	return t
+}
+
+// rounded returns m, the whole number nearest to x × 10ᵖ, rounding halves away from zero.
+// So m/10ᵖ is x to p decimal places.
+func rounded(x *big.Rat, p int) *big.Int {
+	y := new(big.Rat).Mul(x, pow10(p))
+	n := new(big.Int).Abs(y.Num())
+	m, r := new(big.Int).QuoRem(n, y.Denom(), new(big.Int))
+	if r.Lsh(r, 1).Cmp(y.Denom()) >= 0 {
+		m.Add(m, big.NewInt(1))
+	}
+	if y.Sign() < 0 {
+		m.Neg(m)
+	}
+	return m
+}
+
+// equal reports whether m/10ᵖ is x.
+func equal(m *big.Int, p int, x *big.Rat) bool {
+	return new(big.Rat).Mul(new(big.Rat).SetInt(m), pow10(-p)).Cmp(x) == 0
+}
+
+// fixed writes m/10ᵖ as a decimal, without trailing zeros.
+func fixed(m *big.Int, p int) string {
+	sign := ""
+	if m.Sign() < 0 {
+		sign = "-"
+	}
+	s := new(big.Int).Abs(m).String()
+	if p <= 0 {
+		return sign + s + strings.Repeat("0", -p)
+	}
+	if len(s) <= p {
+		s = strings.Repeat("0", p-len(s)+1) + s
+	}
+	s = s[:len(s)-p] + "." + s[len(s)-p:]
+	return sign + strings.TrimSuffix(strings.TrimRight(s, "0"), ".")
+}
+
+// sup writes n in superscript digits: ⁻¹².
+func sup(n int) string {
+	s, _ := script(strconv.Itoa(n), sups, true)
+	return s
+}
