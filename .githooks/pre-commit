@@ -1,0 +1,4 @@
+#!/bin/sh
+# Runs every check before a commit; any failure stops the commit.
+# make turns this on.
+exec make audit

@@ -1,2 +1,7 @@
 /pfm
 /dist/
+PRIMARY/*
+!PRIMARY/.gitkeep
+SECONDARY/*
+!SECONDARY/.gitkeep
+.DS_Store

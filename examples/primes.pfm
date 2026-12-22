@@ -1,0 +1,4 @@
+let c(n) = Σₖ₌₁ⁿ (1 if k ∈ ℙ, 0 otherwise)
+let n ∈ ℕ
+c(n)
+n/ln n if n > 1, 0 otherwise

@@ -1,0 +1,2 @@
+let triangular(n) = n(n + 1)/2
+let P(n, r) = C(n, r) r!

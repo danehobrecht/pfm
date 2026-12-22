@@ -26,7 +26,7 @@ if !exists('s:names')
     if s:kind ==# 'sym'
       call add(s:names, [s:a, s:b])
     elseif s:kind ==# 'fill'
-      call add(s:fills, [s:a, s:b])
+      call add(s:fills, [s:a, split(s:b)])
     elseif s:kind ==# 'raise'
       let s:raise[s:a] = s:b
     else
@@ -55,7 +55,7 @@ function! s:menu() abort
     endif
     return
   endif
-  let items = s:matches(m[3])
+  let items = s:matches(m[3], m[1] . m[2] =~# '\(^\|\A\)log$')
   call complete(col('.') - len(m[3]) - 1, items)
 endfunction
 
@@ -84,28 +84,49 @@ endfunction
 " s:matches lists the rows for the name typed so far, in the prompt's order.
 " A row that needs a value comes first once its name is typed: sub shows its
 " default, ₖ₌₁, dim, and sub0 shows ₖ₌₀, though a name like subtract, for subt,
-" goes before it. Then come names that start with what was typed, then rows that
-" need a value and start with it, as sub… for su, then names that contain it.
+" goes before it, and so does subscript, for subs. Then come names that start
+" with what was typed, then rows that need a value and start with it, as sub…
+" for su, then names that contain it.
 " Each symbol shows once, by its first name to match.
-function! s:matches(typed) abort
+" Just after log, sub makes a base: log₂.
+function! s:matches(typed, log) abort
   let [now, open, off] = [[], [], []]
-  for [name, value] in s:fills
-    let ex = s:make(name, value)
-    if a:typed ==# name
+  for [value, names] in s:fills
+    let kind = names[0]
+    if kind ==# 'sub' && a:log
+      let [kind, value] = ['base', '2']
+    endif
+    let ex = s:make(kind, value)
+    " The longest name that starts what was typed, and the first that it starts.
+    let name = ''
+    let longer = ''
+    for n in names
+      if stridx(a:typed, n) == 0 && len(n) > len(name)
+        let name = n
+      endif
+      if stridx(n, a:typed) == 0 && longer ==# ''
+        let longer = n
+      endif
+    endfor
+    if a:typed ==# name && name !=# ''
       call add(now, s:item(ex, name . '…', ex, 1))
-    elseif stridx(a:typed, name) == 0
-      let v = a:typed[len(name):]
-      if name ==# 'sub' && v !~# '='
-        let v = 'k=' . v
-      endif
-      let sym = s:make(name, v)
-      if sym !=# ''
-        call add(now, s:item(sym, name . '…', sym, 0))
-      else
-        call add(off, s:item(ex, name . '…', ':' . a:typed, 1))
-      endif
-    elseif stridx(name, a:typed) == 0
-      call add(open, s:item(ex, name . '…', ':' . name, 0))
+      continue
+    endif
+    if longer !=# ''
+      call add(open, s:item(ex, longer . '…', ':' . longer, 0))
+    endif
+    if name ==# ''
+      continue
+    endif
+    let v = a:typed[len(name):]
+    if kind ==# 'sub' && v !~# '='
+      let v = 'k=' . v
+    endif
+    let sym = s:make(kind, v)
+    if sym !=# ''
+      call add(now, s:item(sym, name . '…', sym, 0))
+    elseif longer ==# ''
+      call add(off, s:item(ex, name . '…', ':' . a:typed, 1))
     endif
   endfor
   let seen = {}
@@ -123,8 +144,8 @@ function! s:matches(typed) abort
       let seen[sym] = 1
     endif
   endfor
-  if !empty(now) && !has_key(now[0], 'abbr_hlgroup') && !empty(start)
-    return start + now + open + within + off
+  if !empty(now) && !has_key(now[0], 'abbr_hlgroup')
+    return start + open + now + within + off
   endif
   return now + start + open + within + off
 endfunction

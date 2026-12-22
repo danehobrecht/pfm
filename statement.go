@@ -1,0 +1,231 @@
+package main
+
+import (
+	"errors"
+	"fmt"
+	"io"
+	"slices"
+	"strings"
+	"unicode/utf8"
+)
+
+// run reads statements from r, one per line, and writes each result to w.
+// It stops at the first error, which names the line and shows it.
+func run(r io.Reader, w io.Writer) error {
+	return runIn(newEnv(library), r, w)
+}
+
+// runIn is run, with names and functions kept in e.
+func runIn(e *env, r io.Reader, w io.Writer) error {
+	src, err := io.ReadAll(r)
+	if err != nil {
+		return err
+	}
+	for i, line := range strings.Split(string(src), "\n") {
+		line = strings.TrimFunc(line, isBlank)
+		if line == "" {
+			continue
+		}
+		s, err := statement(line, e)
+		if err != nil {
+			return fmt.Errorf("line %d: %v\n    %s", i+1, err, strings.ToValidUTF8(line, "�"))
+		}
+		if s == "" {
+			continue
+		}
+		if _, err := fmt.Fprintln(w, s); err != nil {
+			return err // as when the disk is full
+		}
+	}
+	return nil
+}
+
+// statement runs one line and returns what to print, or "" for a let.
+func statement(line string, e *env) (string, error) {
+	if slices.Contains(promptWords, line) {
+		return "", fmt.Errorf("%s works alone at the pfm> prompt", line)
+	}
+	if !utf8.ValidString(line) {
+		return "", errors.New("this line has characters that are not valid text; save the file as UTF-8")
+	}
+	line, err := expand(line)
+	if err != nil {
+		return "", err
+	}
+	toks, err := lex(line)
+	if err != nil {
+		return "", err
+	}
+	p := &parser{toks: toks, env: e}
+	if p.isWord("let") {
+		p.next()
+		return "", p.let()
+	}
+	if t := toks[0]; t.kind == tName && toks[1].text == "(" && p.function(t.text) == nil && !p.isVar(t.text) &&
+		slices.ContainsFunc(toks, func(u token) bool { return u.kind == tOp && u.text == "=" }) {
+		return "", fmt.Errorf("to define %s, start with let: let %s", t.text, line)
+	}
+	v, err := p.value()
+	if err != nil {
+		return "", err
+	}
+	return show(v), nil
+}
+
+// answer returns the value of a line of math.
+func answer(line string, e *env) (value, error) {
+	line, err := expand(line)
+	if err != nil {
+		return nil, err
+	}
+	toks, err := lex(line)
+	if err != nil {
+		return nil, err
+	}
+	return (&parser{toks: toks, env: e}).value()
+}
+
+// value reads the rest of the line as one value and works it out.
+func (p *parser) value() (value, error) {
+	n, err := p.cases()
+	if err != nil {
+		return nil, err
+	}
+	if err := p.end(); err != nil {
+		return nil, err
+	}
+	return newCalc(p.env).eval(n)
+}
+
+// let defines a variable, as in let x = 4, or a function, as in let f(x) = 2x + 1.
+func (p *parser) let() error {
+	t := p.next()
+	switch {
+	case t.kind == tWord:
+		return fmt.Errorf("%s is a reserved word", t.text)
+	case t.kind == tOp && t.text != "" && strings.Contains(sets+"ΣΠ", t.text):
+		return fmt.Errorf("%s is built in", t.text)
+	case t.kind != tName:
+		return errors.New("let needs a name, like let x = 4")
+	case t.sub != "":
+		return subscript(t)
+	case constants[t.text] != nil:
+		return fmt.Errorf("%s is built in", t.text)
+	case p.peek().held:
+		return fmt.Errorf("%s%s is not a name; a name is letters only, like f or fib", t.text, p.peek().text)
+	case p.isOp("("):
+		return p.define(t.text)
+	case utf8.RuneCountInString(t.text) > 1:
+		return fmt.Errorf("a variable is one letter, as in math, so %s cannot be one", t.text)
+	case p.isOp("∈"):
+		p.next()
+		if s := p.next(); !isSet(s.text) || p.peek().kind != tEnd {
+			return fmt.Errorf("a given needs a set, like let %s ∈ ℕ", t.text)
+		} else {
+			return p.given(t.text, s.text)
+		}
+	case !p.isOp("="):
+		return fmt.Errorf("let needs =, like let %s = 4", t.text)
+	}
+	p.next()
+	v, err := p.value()
+	if err != nil {
+		return err
+	}
+	p.env.names[t.text] = v
+	delete(p.env.funcs, t.text)
+	return nil
+}
+
+// define reads the rest of let f(x, y) = ..., just after the name.
+func (p *parser) define(name string) error {
+	f := &function{name: name, env: p.env, memo: map[string]value{}}
+	bad := fmt.Errorf("write the values of %s as letters with commas, like %s(x, y)", name, name)
+	p.next() // (
+	for {
+		t := p.next()
+		switch {
+		case t.kind != tName || t.sub != "" || utf8.RuneCountInString(t.text) > 1:
+			return bad
+		case constants[t.text] != nil:
+			return fmt.Errorf("%s is built in", t.text)
+		case slices.Contains(f.params, t.text):
+			return fmt.Errorf("%s appears twice in %s(...)", t.text, name)
+		}
+		f.params = append(f.params, t.text)
+		if p.isOp(")") {
+			break
+		}
+		if !p.isOp(",") {
+			return bad
+		}
+		p.next()
+	}
+	if p.next(); !p.isOp("=") {
+		return fmt.Errorf("let needs =, like let %s(x) = 2x", name)
+	}
+	p.next()
+	p.params, p.self = f.params, f
+	body, err := p.cases()
+	if err != nil {
+		return err
+	}
+	if err := p.end(); err != nil {
+		return err
+	}
+	f.body, f.height = body, height(body)
+	p.env.funcs[name] = f
+	delete(p.env.names, name)
+	return nil
+}
+
+// An asker reads the value of a given, as in let n ∈ ℕ.
+// With a person to ask, out is where n = shows, and a wrong answer is asked again.
+// From a pipe, out is nil, and a wrong answer is an error.
+type asker struct {
+	in  reader
+	out io.Writer
+}
+
+// given asks for the value of name, which must be in set.
+func (p *parser) given(name, set string) error {
+	a := p.env.ask
+	if a == nil {
+		return fmt.Errorf("%s needs a value; run it from a file", name)
+	}
+	for {
+		line, ok := a.in.read(name + " = ")
+		if !ok {
+			return fmt.Errorf("no value was given for %s", name)
+		}
+		v, err := p.reply(strings.TrimFunc(line, isBlank), name, set)
+		if err == nil {
+			p.env.names[name] = v
+			delete(p.env.funcs, name)
+			return nil
+		}
+		if a.out == nil {
+			return err
+		}
+		fmt.Fprintln(a.out, err)
+	}
+}
+
+// reply returns the value typed for name, if it is in set.
+func (p *parser) reply(line, name, set string) (value, error) {
+	if line == "" {
+		return nil, fmt.Errorf("%s needs a value, like 4", name)
+	}
+	v, err := answer(line, p.env)
+	if err != nil {
+		return nil, err
+	}
+	in, err := member("∈", v, set)
+	if err != nil {
+		return nil, err
+	}
+	if in != true {
+		return nil, fmt.Errorf("%s is not in %s", format(v), set)
+	}
+	return v, nil
+}

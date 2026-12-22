@@ -1,0 +1,12 @@
+let hypotenuse(a, b) = √(a² + b²)
+let distance(a, b, c, d) = √((c - a)² + (d - b)²)
+let circumference(r) = 2πr
+let circlearea(r) = πr²
+let triangleperimeter(a, b, c) = a + b + c
+let trianglearea(b, h) = bh/2
+let heron(a, b, c) = √((a + b + c)(b + c - a)(a + c - b)(a + b - c))/4
+let rectangleperimeter(l, w) = 2l + 2w
+let rectanglearea(l, w) = lw
+let spherevolume(r) = 4πr³/3
+let cylindervolume(r, h) = πr²h
+let conevolume(r, h) = πr²h/3

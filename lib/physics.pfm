@@ -1,2 +1,9 @@
 let fahrenheit(c) = 9c/5 + 32
 let celsius(f) = 5(f - 32)/9
+let falldistance(g, t) = gt²/2
+let fallspeed(g, t) = gt
+let kineticenergy(m, v) = mv²/2
+let potentialenergy(m, g, h) = mgh
+let voltage(I, R) = IR
+let current(V, R) = V/R
+let resistance(V, I) = V/I

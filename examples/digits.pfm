@@ -1,3 +1,0 @@
-let s(n) = n if n < 10, n mod 10 + s(⌊n/10⌋) otherwise
-s(2¹⁰⁰)
-s(100!)

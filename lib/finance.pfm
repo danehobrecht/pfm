@@ -1,1 +1,6 @@
 let interest(P, r, t) = P(1 + r)ᵗ - P
+let simpleinterest(P, r, t) = Prt
+let futurevalue(P, r, t) = P(1 + r)ᵗ
+let presentvalue(F, r, t) = F/(1 + r)ᵗ
+let growth(P, r, t) = Peʳᵗ
+let payment(P, r, n) = Pr/(1 - (1 + r)⁻ⁿ) if r > 0, P/n if r = 0

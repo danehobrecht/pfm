@@ -1,5 +1,6 @@
-let z(d, m, y) = (d + ⌊13(m + 1)/5⌋ + y + ⌊y/4⌋ - ⌊y/100⌋ + ⌊y/400⌋) mod 7
-let w(d, m, y) = z(d, m + 12, y - 1) if m < 3, z(d, m, y) otherwise
-w(4, 7, 1776)
-w(20, 7, 1969)
-w(1, 1, 2000)
+let z(m, d, y) = (d + ⌊13(m + 1)/5⌋ + y + ⌊y/4⌋ - ⌊y/100⌋ + ⌊y/400⌋) mod 7
+let weekday(m, d, y) = z(m + 12, d, y - 1) if m < 3, z(m, d, y) otherwise
+let m ∈ ℕ
+let d ∈ ℕ
+let y ∈ ℕ
+weekday(m, d, y)

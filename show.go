@@ -24,6 +24,9 @@ func format(v value) string {
 		}
 		return strings.Join(s, " : ")
 	case *approx:
+		if maybeZero(v) {
+			return "≈ 0"
+		}
 		d, _ := decimalString(v.x)
 		return "≈ " + d
 	case bool:
@@ -97,7 +100,7 @@ func (t *trans) String() string {
 }
 
 // show writes v the way a book writes an answer: exactly, then as a decimal
-// when that adds something. 3/2 = 1.5, 1/3 ≈ 0.3333333333, 2√2 ≈ 2.828427125.
+// when that adds something. 3/2 = 1.5, 1/3 = 0.3̅, 2√2 ≈ 2.828427125.
 // A number with no exact form shows only its decimal: ≈ 2.414213562.
 func show(v value) string {
 	switch v := v.(type) {
@@ -106,6 +109,11 @@ func show(v value) string {
 			return format(v)
 		}
 		d, exact := decimalString(v)
+		if !exact {
+			if r, ok := repeating(v); ok {
+				d, exact = r, true
+			}
+		}
 		if exact {
 			return format(v) + " = " + d
 		}
@@ -115,6 +123,37 @@ func show(v value) string {
 		return format(v) + " ≈ " + d
 	}
 	return format(v)
+}
+
+// repeating writes x as a repeating decimal, such as 0.16̅ for 1/6,
+// if all of it, through one round of the repeat, fits in 10 significant figures.
+func repeating(x *big.Rat) (string, bool) {
+	if e := lead(x); e >= 10 || e < -5 {
+		return "", false
+	}
+	// Divide by hand. When a remainder comes back, so do the digits since.
+	whole, r := new(big.Int).QuoRem(new(big.Int).Abs(x.Num()), x.Denom(), new(big.Int))
+	places, seen := "", map[string]int{}
+	for {
+		start, ok := seen[r.String()]
+		if ok {
+			s := whole.String() + "." + places[:start]
+			for _, c := range places[start:] {
+				s += string(c) + string(bar)
+			}
+			if x.Sign() < 0 {
+				s = "-" + s
+			}
+			return s, true
+		}
+		if r.Sign() == 0 || len(strings.TrimLeft(whole.String()+places, "0")) == 10 {
+			return "", false
+		}
+		seen[r.String()] = len(places)
+		var d *big.Int
+		d, r = new(big.Int).QuoRem(new(big.Int).Mul(r, big.NewInt(10)), x.Denom(), new(big.Int))
+		places += d.String()
+	}
 }
 
 // decimalString writes x to 10 significant figures, without trailing zeros,

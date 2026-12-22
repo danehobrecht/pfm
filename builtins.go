@@ -1,0 +1,115 @@
+package main
+
+import (
+	"fmt"
+	"math/big"
+)
+
+// The functions math already names.
+
+var builtins = newBuiltins()
+
+// logBase is log with a base written below it: log₂ 8. It takes the base, then the number.
+var logBase = &builtin{name: "log", n: 2, do: func(c *calc, a []value) (value, error) {
+	return logOf(a[0].(*big.Rat), a[1])
+}}
+
+func newBuiltins() map[string]*builtin {
+	one := func(name string, f func(*calc, value) (value, error)) *builtin {
+		return &builtin{name: name, n: 1, do: func(c *calc, a []value) (value, error) { return f(c, a[0]) }}
+	}
+	two := func(name string, f func(value, value) (value, error)) *builtin {
+		return &builtin{name: name, n: 2, do: func(c *calc, a []value) (value, error) { return f(a[0], a[1]) }}
+	}
+	b := map[string]*builtin{
+		"sin": one("sin", sinOf),
+		"cos": one("cos", cosOf),
+		"tan": one("tan", quotient("tan", sinOf, cosOf)),
+		"sec": one("sec", quotient("sec", unit, cosOf)),
+		"csc": one("csc", quotient("csc", unit, sinOf)),
+		"cot": one("cot", quotient("cot", cosOf, sinOf)),
+		"ln":  one("ln", lnOf),
+		"log": one("log", func(c *calc, v value) (value, error) { return logOf(big.NewRat(10, 1), v) }),
+		"gcd": two("gcd", gcdOf),
+		"lcm": two("lcm", lcmOf),
+		"max": two("max", func(a, b value) (value, error) { return pick(a, b, 1) }),
+		"min": two("min", func(a, b value) (value, error) { return pick(a, b, -1) }),
+		"C":   two("C", choose),
+	}
+	b["sin"].inv = one("sin⁻¹", asinOf)
+	b["cos"].inv = one("cos⁻¹", acosOf)
+	b["tan"].inv = one("tan⁻¹", atanOf)
+	return b
+}
+
+func unit(c *calc, v value) (value, error) { return big.NewRat(1, 1), nil }
+
+// Logarithms are exact when the answer is a whole number or one over one: log 1000 = 3.
+
+func positive(name string, v value) error {
+	if n, err := cmpReal(v, new(big.Rat)); err != nil || n <= 0 {
+		return fmt.Errorf("%s takes a number above 0, not %s", name, format(v))
+	}
+	return nil
+}
+
+func lnOf(c *calc, v value) (value, error) {
+	if err := positive("ln", v); err != nil {
+		return nil, err
+	}
+	if t, ok := v.(*trans); ok && t.pi == 0 && t.c.Cmp(big.NewRat(1, 1)) == 0 {
+		return big.NewRat(int64(t.e), 1), nil // ln eᵇ is b
+	}
+	if x, ok := v.(*big.Rat); ok && x.Cmp(big.NewRat(1, 1)) == 0 {
+		return new(big.Rat), nil
+	}
+	return approxLn(v)
+}
+
+// logOf returns the log of v to base b, a whole number of 2 or more.
+func logOf(b *big.Rat, v value) (value, error) {
+	name := "log"
+	if b.Cmp(big.NewRat(10, 1)) != 0 {
+		name += subText(b.Num().String())
+	}
+	if err := positive(name, v); err != nil {
+		return nil, err
+	}
+	if x, ok := v.(*big.Rat); ok {
+		if k, ok := powerOf(b.Num(), x); ok {
+			return k, nil
+		}
+		if k, ok := powerOf(x.Num(), b); ok && x.IsInt() && k.Sign() != 0 {
+			return k.Inv(k), nil // log₄ 2 is 1/2
+		}
+	}
+	l, err := approxLn(v)
+	if err != nil {
+		return nil, err
+	}
+	m, err := approxLn(b)
+	if err != nil {
+		return nil, err
+	}
+	return approxArith("÷", l, m)
+}
+
+// powerOf returns k when x is bᵏ for a whole number k, with b ≥ 2.
+// It estimates k from ln x ÷ ln b, then checks it exactly.
+func powerOf(b *big.Int, x *big.Rat) (*big.Rat, bool) {
+	if b.Cmp(big.NewInt(2)) < 0 {
+		return nil, false
+	}
+	n, sign := x.Num(), int64(1)
+	if n.Cmp(big.NewInt(1)) == 0 {
+		n, sign = x.Denom(), -1
+	} else if !x.IsInt() {
+		return nil, false
+	}
+	l := lnF(new(big.Rat).SetInt(n))
+	k, _ := l.Quo(l, lnF(new(big.Rat).SetInt(b))).Add(l, big.NewFloat(0.5)).Int64()
+	if k < 0 || k*int64(b.BitLen()) > limit+64 || new(big.Int).Exp(b, big.NewInt(k), nil).Cmp(n) != 0 {
+		return nil, false
+	}
+	return big.NewRat(sign*k, 1), true
+}

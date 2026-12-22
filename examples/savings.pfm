@@ -1,0 +1,4 @@
+let P ∈ ℝ
+let r ∈ ℝ
+let t ∈ ℝ
+interest(P, r, t) if r < 1, interest(P, r%, t) otherwise

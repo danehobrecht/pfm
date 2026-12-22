@@ -221,9 +221,9 @@ sym ³ tothethird
 sym ≠ unequal
 sym | verticalbar
 sym ̅ vinculum
-fill power n
-fill sub k=1
-fill base 2
+fill n power superscript exponent
+fill k=1 sub subscript
+fill 2 base
 raise 2 ²
 raise 3 ³
 raise 1 ¹
