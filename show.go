@@ -27,8 +27,7 @@ func format(v value) string {
 		if maybeZero(v) {
 			return "≈ 0"
 		}
-		d, _ := decimalString(v.x)
-		return "≈ " + d
+		return "≈ " + v.known()
 	case bool:
 		return strconv.FormatBool(v)
 	}
@@ -108,7 +107,7 @@ func show(v value) string {
 		if v.IsInt() {
 			return format(v)
 		}
-		d, exact := decimalString(v)
+		d, exact := decimalString(v, 10)
 		if !exact {
 			if r, ok := repeating(v); ok {
 				d, exact = r, true
@@ -119,7 +118,7 @@ func show(v value) string {
 		}
 		return format(v) + " ≈ " + d
 	case *surd, *trans:
-		d, _ := decimalString(decimal(v))
+		d, _ := decimalString(decimal(v), 10)
 		return format(v) + " ≈ " + d
 	}
 	return format(v)
@@ -156,11 +155,25 @@ func repeating(x *big.Rat) (string, bool) {
 	}
 }
 
-// decimalString writes x to 10 significant figures, without trailing zeros,
+// known writes a to as many significant figures as are sure, up to 10:
+// those that are the same for the least and the most a can be.
+func (a *approx) known() string {
+	least, most := new(big.Rat).Sub(a.x, a.err), new(big.Rat).Add(a.x, a.err)
+	for n := 10; n > 1; n-- {
+		s, _ := decimalString(least, n)
+		if t, _ := decimalString(most, n); s == t {
+			return s
+		}
+	}
+	s, _ := decimalString(a.x, 1)
+	return s
+}
+
+// decimalString writes x to n significant figures, without trailing zeros,
 // and reports whether that is exact. Very large and very small numbers
 // use scientific notation: 1.2676506 × 10³⁰.
-func decimalString(x *big.Rat) (string, bool) {
-	p := sigPlaces(x, 10)
+func decimalString(x *big.Rat, n int) (string, bool) {
+	p := sigPlaces(x, n)
 	m := rounded(x, p)
 	s := fixed(m, p)
 	if e := lead(new(big.Rat).Mul(new(big.Rat).SetInt(m), pow10(-p))); e >= 10 || e < -5 {

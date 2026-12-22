@@ -13,14 +13,14 @@ type approx struct{ x, err *big.Rat }
 var errLost = fmt.Errorf("the answer is lost; pfm keeps %d digits, and this needs more", digits)
 
 // newApprox returns x, which is off by at most err, as an approximation.
-// It is an error for x to be too large, or for err to leave nothing of it:
-// ≈ 0 is only for a number that is 0 to 10 places.
+// It is an error for x to be too large, or for err to leave no digit of it sure,
+// unless x is 0 to 10 places.
 func newApprox(x, err *big.Rat) (value, error) {
 	a := roundApprox(x, err)
 	switch {
 	case size(a.x) > limit:
 		return nil, errTooLarge
-	case maybeZero(a) && a.err.Cmp(pow10(-10)) > 0:
+	case a.err.Cmp(pow10(-10)) > 0 && a.err.Cmp(new(big.Rat).Quo(new(big.Rat).Abs(a.x), big.NewRat(10, 1))) > 0:
 		return nil, errLost
 	}
 	return a, nil

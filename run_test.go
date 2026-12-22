@@ -155,6 +155,31 @@ func TestSimple(t *testing.T) {
 	}
 }
 
+// TestDigits loses more and more digits of √2, and checks that those shown are right.
+func TestDigits(t *testing.T) {
+	root := ratOf(flt(big.NewRat(2, 1)).Sqrt(flt(big.NewRat(2, 1))))
+	for k := 0; k <= 40; k++ {
+		for d := int64(1); d <= 13; d++ {
+			in := fmt.Sprintf("((10%s + √2) - 10%s)/%d", sup(k), sup(k), d)
+			v, err := answer(in, newEnv(library))
+			if err != nil {
+				if k < 29 || err != errLost {
+					t.Errorf("%s: %v", in, err)
+				}
+				continue
+			}
+			right := false
+			for n := 1; n <= 10; n++ {
+				s, _ := decimalString(new(big.Rat).Quo(root, big.NewRat(d, 1)), n)
+				right = right || show(v) == "≈ "+s
+			}
+			if !right {
+				t.Errorf("%s shows %s", in, show(v))
+			}
+		}
+	}
+}
+
 // TestLibrary checks that every library formula has a case above,
 // and that none takes the name of a builtin or a constant.
 // Two library files with the same name fail when pfm starts.

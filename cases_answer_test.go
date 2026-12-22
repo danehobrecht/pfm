@@ -47,6 +47,7 @@ var answerCases = []testCase{
 	{"(√2 + √3)² ≥ 5 + 2√6", "", "line 1: cannot tell whether ≈ 9.898979486 and ≈ 9.898979486 are equal"},
 	{"(√2 + √3)² - 5 - 2√6 < 0", "", "line 1: cannot tell whether ≈ 0 and 0 are equal"},
 	{"(1 + √3) - √3 - 1", "≈ 0\n", ""},
+	{"((10²⁵ + √2) - 10²⁵)/7", "≈ 0.20203\n", ""},
 	{"(10⁴⁰ + √2) - 10⁴⁰", "", "line 1: the answer is lost; pfm keeps 30 digits, and this needs more"},
 	{"(1 + √2)(10⁴⁰ + √2 - 10⁴⁰)", "", "line 1: the answer is lost; pfm keeps 30 digits, and this needs more"},
 	{"let x(n) = 1/3 + √2/100 if n = 0, 4x(n - 1)(1 - x(n - 1)) - 0.1 otherwise\nx(80)", "", "line 2: the answer is lost; pfm keeps 30 digits, and this needs more"},
