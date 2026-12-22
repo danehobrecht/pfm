@@ -71,9 +71,11 @@ func TestGuide(t *testing.T) {
 		}
 	}
 	given := regexp.MustCompile(`^\p{L} = `)
-	ran, src := 0, "" // src is the last program shown
+	blankRow := regexp.MustCompile(`\n\n(     )`) // in a graph
+	ran, src := 0, ""                             // src is the last program shown
 	for _, chapter := range strings.Split(guide, "\n## ") {
 		e := newEnv(library)
+		chapter = blankRow.ReplaceAllString(chapter, "\n    \n$1")
 		for _, part := range strings.Split(chapter, "\n\n") {
 			if !strings.HasPrefix(part, "    ") {
 				continue
@@ -90,7 +92,10 @@ func TestGuide(t *testing.T) {
 			// What is typed, and what the screen shows without it.
 			typed, want := "", ""
 			for _, l := range block {
-				ask := given.FindString(l)
+				ask := ""
+				if program || strings.HasPrefix(block[0], "pfm> let ") && strings.Contains(block[0], "∈") {
+					ask = given.FindString(l)
+				}
 				if strings.HasPrefix(l, "pfm> ") {
 					ask = "pfm> "
 				}

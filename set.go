@@ -52,6 +52,9 @@ func newSet(vs []value) (value, error) {
 // order says which of two values goes first in a set: numbers by size, then other
 // kinds of value, each kind together. Shorter lists and smaller sets go first.
 func order(a, b value) (int, error) {
+	if isPoly(a) || isPoly(b) {
+		return 0, needNumber(a, b)
+	}
 	if r, s := rank(a), rank(b); r != s {
 		return r - s, nil
 	}
@@ -149,6 +152,15 @@ func (c *calc) each(n *node, do func(x, v value) (bool, error)) error {
 
 // build works out {n ∈ A : 2 ∣ n}, a filter, or {n² : n ∈ A}, an image.
 func (c *calc) build(n *node) (value, error) {
+	if n.op == "filter" {
+		xs, all, err := c.where(n)
+		switch {
+		case all:
+			return c.eval(n.kids[0])
+		case err != errInfinite:
+			return xs, err
+		}
+	}
 	var vs []value
 	err := c.each(n, func(x, v value) (bool, error) {
 		if n.op == "image" {

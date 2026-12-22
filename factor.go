@@ -16,31 +16,41 @@ func factorOf(c *calc, v value) (value, error) {
 	if !ok || !x.IsInt() || x.Cmp(big.NewRat(2, 1)) < 0 {
 		return nil, fmt.Errorf("factor takes a whole number that is 2 or more, not %s", format(v))
 	}
-	if size(x) > 10000 {
+	fs, err := c.primes(x.Num())
+	if err != nil {
+		return nil, err
+	}
+	var all list
+	for _, f := range fs {
+		for range f.e {
+			all = append(all, new(big.Rat).SetInt(f.p))
+		}
+	}
+	return newList(all)
+}
+
+// primes returns the primes in m, a whole number above 0, and how many there are of each.
+func (c *calc) primes(m *big.Int) ([]factor, error) {
+	if m.BitLen() > 10000 {
 		return nil, errTooLarge
 	}
 	tries := farthest
-	if r := new(big.Int).Sqrt(x.Num()); r.Cmp(big.NewInt(farthest)) < 0 {
+	if r := new(big.Int).Sqrt(m); r.Cmp(big.NewInt(farthest)) < 0 {
 		tries = int(r.Int64())
 	}
 	if err := c.step(tries / 1000); err != nil {
 		return nil, err
 	}
-	small, rest, _ := smallFactors(x.Num())
+	small, rest, _ := smallFactors(m)
 	large, rest := largeFactors(rest)
-	var primes list
-	for _, f := range slices.Concat(small, large) {
-		for range f.e {
-			primes = append(primes, new(big.Rat).SetInt(f.p))
-		}
-	}
-	if rest.Cmp(big.NewInt(1)) > 0 {
+	fs := slices.Concat(small, large)
+	if rest.Cmp(one) > 0 {
 		if !rest.ProbablyPrime(20) {
-			return nil, fmt.Errorf("the factors of %s are too large to find", format(v))
+			return nil, fmt.Errorf("the factors of %s are too large to find", m)
 		}
-		primes = append(primes, new(big.Rat).SetInt(rest))
+		fs = append(fs, factor{rest, 1})
 	}
-	return newList(primes)
+	return fs, nil
 }
 
 // largeFactors divides m, which has no factor up to bound, by each one up to farthest.
@@ -52,9 +62,12 @@ func largeFactors(m *big.Int) ([]factor, *big.Int) {
 	var fs []factor
 	n := m.Uint64()
 	for d := uint64(bound | 1); d <= farthest && d*d <= n; d += 2 {
-		for n%d == 0 {
-			fs = append(fs, factor{new(big.Int).SetUint64(d), 1})
-			n /= d
+		e := 0
+		for ; n%d == 0; n /= d {
+			e++
+		}
+		if e > 0 {
+			fs = append(fs, factor{new(big.Int).SetUint64(d), e})
 		}
 	}
 	return fs, new(big.Int).SetUint64(n)

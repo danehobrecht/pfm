@@ -48,6 +48,11 @@ func statement(line string, e *env) (string, error) {
 	if !utf8.ValidString(line) {
 		return "", errors.New("this line has characters that are not valid text; save the file as UTF-8")
 	}
+	line, note, _ := strings.Cut(line, "#")
+	line = strings.TrimFunc(line, isBlank)
+	if line == "" {
+		return "", nil
+	}
 	line, err := expand(line)
 	if err != nil {
 		return "", err
@@ -56,20 +61,34 @@ func statement(line string, e *env) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	p := &parser{toks: toks, env: e}
+	p := &parser{toks: toks, env: e, note: strings.TrimFunc(note, isBlank)}
 	if p.isWord("let") {
 		p.next()
 		return "", p.let()
 	}
+	if p.isGraph() {
+		return p.graph()
+	}
 	if t := toks[0]; t.kind == tName && toks[1].text == "(" && p.function(t.text) == nil && !p.isVar(t.text) &&
-		slices.ContainsFunc(toks, func(u token) bool { return u.kind == tOp && u.text == "=" }) {
+		slices.ContainsFunc(toks, func(u token) bool { return u.kind == tOp && u.text == "=" }) && !p.isAlone(t.text) {
 		return "", fmt.Errorf("to define %s, start with let: let %s", t.text, line)
 	}
-	v, err := p.value()
+	n, err := p.line()
 	if err != nil {
-		return "", err
+		return p.algebra(err)
 	}
-	return show(v), nil
+	if n.isInduction() {
+		return newCalc(p.env).prove(n)
+	}
+	c := newCalc(p.env)
+	if s, err := c.always(n); s != "" || err != nil {
+		return s, err
+	}
+	v, err := c.eval(n)
+	if err != nil {
+		return p.algebra(err)
+	}
+	return c.show(v)
 }
 
 // answer returns the value of a line of math.
@@ -85,13 +104,19 @@ func answer(line string, e *env) (value, error) {
 	return (&parser{toks: toks, env: e}).value()
 }
 
-// value reads the rest of the line as one value and works it out.
-func (p *parser) value() (value, error) {
+// line reads the rest of the line as one value.
+func (p *parser) line() (*node, error) {
 	n, err := p.cases()
 	if err != nil {
 		return nil, err
 	}
-	if err := p.end(); err != nil {
+	return n, p.end()
+}
+
+// value reads the rest of the line as one value and works it out.
+func (p *parser) value() (value, error) {
+	n, err := p.line()
+	if err != nil {
 		return nil, err
 	}
 	return newCalc(p.env).eval(n)
@@ -107,15 +132,17 @@ func (p *parser) let() error {
 		return fmt.Errorf("%s is built in", t.text)
 	case t.kind != tName:
 		return errors.New("let needs a name, like let x = 4")
+	case t.prime > 0:
+		return errSlopeName
 	case t.sub != "":
-		return subscript(t)
+		return fmt.Errorf("log%s is built in", subText(t.sub))
 	case constants[t.text] != nil:
 		return fmt.Errorf("%s is built in", t.text)
 	case p.peek().held:
-		return fmt.Errorf("%s%s is not a name; a name is letters only, like f or fib", t.text, p.peek().text)
+		return fmt.Errorf("%s%s is not a name; write the number below it, like x₁ (type x:sub1:)", t.text, p.peek().text)
 	case p.isOp("("):
 		return p.define(t.text)
-	case utf8.RuneCountInString(t.text) > 1:
+	case !t.isLetter():
 		return fmt.Errorf("a variable is one letter, as in math, so %s cannot be one", t.text)
 	case p.isOp("∈"):
 		p.next()
@@ -128,8 +155,10 @@ func (p *parser) let() error {
 	if err != nil {
 		return err
 	}
-	p.env.names[t.text] = v
-	delete(p.env.funcs, t.text)
+	if isPoly(v) {
+		return needNumber(v)
+	}
+	p.env.set(t.text, v)
 	return nil
 }
 
@@ -141,7 +170,7 @@ func (p *parser) define(name string) error {
 	for {
 		t := p.next()
 		switch {
-		case t.kind != tName || t.sub != "" || utf8.RuneCountInString(t.text) > 1:
+		case !t.isLetter():
 			return bad
 		case constants[t.text] != nil:
 			return fmt.Errorf("%s is built in", t.text)
@@ -162,11 +191,16 @@ func (p *parser) define(name string) error {
 	}
 	p.next()
 	p.params, p.self = f.params, f
-	body, err := p.cases()
-	if err != nil {
-		return err
+	start := p.pos
+	body, err := p.line()
+	if errors.As(err, new(undefined)) {
+		// Perhaps the letter is to be left open, like a in f(x) = ax².
+		p.pos, p.abs, p.open = start, 0, true
+		if b, e := p.line(); e == nil || errors.As(e, new(algebraError)) {
+			body, err = b, e
+		}
 	}
-	if err := p.end(); err != nil {
+	if err != nil {
 		return err
 	}
 	f.body, f.height = body, height(body)
@@ -188,28 +222,30 @@ func (p *parser) given(name string) error {
 	if p.peek().kind == tEnd {
 		return fmt.Errorf("a given needs a set, like let %s ∈ ℕ", name)
 	}
-	from, err := p.value()
+	from, err := p.choices()
 	if err != nil {
-		return err
-	}
-	if s, err := finite(from); err == nil && len(s) == 0 {
-		return fmt.Errorf("%s has nothing to choose", format(from))
-	} else if _, ok := from.(numbers); !ok && err != nil {
 		return err
 	}
 	a := p.env.ask
 	if a == nil {
 		return fmt.Errorf("%s needs a value; run it from a file", name)
 	}
+	if a.out != nil && p.note != "" {
+		fmt.Fprintln(a.out, p.note)
+	}
 	for {
 		line, ok := a.in.read(name + " = ")
 		if !ok {
 			return fmt.Errorf("no value was given for %s", name)
 		}
-		v, err := p.reply(strings.TrimFunc(line, isBlank), name, from)
+		line = strings.TrimFunc(line, isBlank)
+		if line == "" {
+			p.env.set(name, nil) // left open, as a book leaves it
+			return nil
+		}
+		v, err := p.reply(line, from)
 		if err == nil {
-			p.env.names[name] = v
-			delete(p.env.funcs, name)
+			p.env.set(name, v)
 			return nil
 		}
 		if a.out == nil {
@@ -219,11 +255,24 @@ func (p *parser) given(name string) error {
 	}
 }
 
-// reply returns the value typed for name, if it is in the set from.
-func (p *parser) reply(line, name string, from value) (value, error) {
-	if line == "" {
-		return nil, fmt.Errorf("%s needs a value, like 4", name)
+// choices reads the set of a given, which must have something in it.
+func (p *parser) choices() (value, error) {
+	from, err := p.value()
+	if err != nil {
+		return nil, err
 	}
+	if _, ok := from.(numbers); ok {
+		return from, nil
+	}
+	s, err := finite(from)
+	if err == nil && len(s) == 0 {
+		err = fmt.Errorf("%s has nothing to choose", format(from))
+	}
+	return from, err
+}
+
+// reply returns the value typed, if it is in the set from.
+func (p *parser) reply(line string, from value) (value, error) {
 	v, err := answer(line, p.env)
 	if err != nil {
 		return nil, err

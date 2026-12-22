@@ -50,7 +50,9 @@ func TestAsk(t *testing.T) {
 		{"let n ∈ ℕ", "2¹⁰\n", "", ""},
 		{"let s(n, d) = true if d² > n, false if n/d ∈ ℤ, s(n, d + 1) otherwise\nlet n ∈ ℕ\nfalse if n < 2, s(n, 2) otherwise", "97\n", "true\n", ""},
 		{"let n ∈ ℕ", "", "", "line 1: no value was given for n"},
-		{"let n ∈ ℕ", "\n", "", "line 1: n needs a value, like 4"},
+		{"let n ∈ ℕ\nn + 1", "\n", "n + 1\n", ""}, // left open
+		{"let n = 3\nlet n ∈ ℕ\n2n = 8", "\n", "n = 4\n", ""},
+		{"let n ∈ ℕ # how many", "5\n", "", ""},
 		{"let n ∈", "", "", "line 1: a given needs a set, like let n ∈ ℕ"},
 		{"let n ∈ ℕ + 1", "", "", "line 1: cannot add ℕ"},
 		{"let n ∈ 5", "", "", "line 1: 5 is not a set"},

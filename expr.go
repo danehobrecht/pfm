@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"math/big"
+	"strings"
 )
 
 // cases reads a value, or a function by cases: x if x ≥ 0, -x otherwise.
@@ -116,12 +117,14 @@ func (p *parser) sum() (*node, error) {
 }
 
 func (p *parser) term() (*node, error) {
+	start := p.pos
 	a, err := p.product(false)
 	if err != nil {
 		return nil, err
 	}
+	last := a
 	for p.isOp("×") || p.isOp("÷") || p.isWord("of") || p.isWord("mod") {
-		op := p.next().text
+		op, slash, called := p.next().text, p.pos-1, p.startsCall()
 		if op == "of" {
 			op = "×"
 		}
@@ -129,9 +132,62 @@ func (p *parser) term() (*node, error) {
 		if err != nil {
 			return nil, err
 		}
-		a = &node{op: op, kids: []*node{a, b}}
+		if call := last.lastBare(); p.toks[slash].slash && (call != nil && !called || slash == start+1 &&
+			p.toks[start].kind == tNum && p.toks[slash+1].kind == tNum && b.op == "×") {
+			return nil, p.unclear(start, slash, call, b)
+		}
+		a, last, start = &node{op: op, kids: []*node{a, b}}, b, slash+1
 	}
 	return a, nil
+}
+
+// lastBare returns the function without parentheses that n ends with, as 2 sin π does, or nil.
+func (n *node) lastBare() *node {
+	switch {
+	case n.closed:
+		return nil
+	case n.op == "×":
+		return n.kids[1].lastBare()
+	case n.op == "^":
+		return n.kids[0].lastBare()
+	case n.bare == "":
+		return nil
+	}
+	return n
+}
+
+// unclear explains a / that a reader may take in two ways, as in 1/2x or sin π/2.
+func (p *parser) unclear(start, slash int, call *node, b *node) error {
+	top, bottom := p.text(start, slash), p.text(slash+1, p.pos)
+	one, two := top+"/("+bottom+")", ""
+	if call == nil {
+		two = "(" + top + "/" + p.text(slash+1, slash+2) + ")" + p.text(slash+2, p.pos)
+	} else {
+		if b.op == "×" {
+			bottom = "(" + bottom + ")"
+		}
+		one = strings.TrimSpace(strings.TrimSuffix(top, call.bare)) + "(" + call.bare + "/" + bottom + ")"
+		two = "(" + top + ")/" + bottom
+	}
+	return algebraErrorf("write %s or %s, since a reader may take this either way", one, two)
+}
+
+// text writes the tokens from one place to another as they were typed.
+func (p *parser) text(from, to int) string {
+	var b strings.Builder
+	long := false // the last one was a word, such as sin
+	for i, t := range p.toks[from:to] {
+		word := t.kind == tName && len(singles(t.text)) > 1
+		if i > 0 && (word || long && (t.kind == tName || t.kind == tNum)) {
+			b.WriteString(" ")
+		}
+		b.WriteString(t.text + strings.Repeat("'", t.prime))
+		if t.kind == tName {
+			b.WriteString(subText(t.sub)) // the base of a log
+		}
+		long = word
+	}
+	return b.String()
 }
 
 // product reads values written side by side, which multiply: 4ac.

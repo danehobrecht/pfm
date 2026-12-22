@@ -17,7 +17,7 @@ type testCase struct{ in, out, err string }
 var cases = slices.Concat(numberCases, answerCases, libraryCases, logicCases)
 
 func TestRun(t *testing.T) {
-	for _, c := range cases {
+	for _, c := range slices.Concat(cases, algebraCases, proofCases) {
 		var out strings.Builder
 		err := run(strings.NewReader(c.in), &out)
 		got := ""
@@ -65,7 +65,7 @@ func TestReadBack(t *testing.T) {
 		}
 	}
 	ins = append(ins, "0", "√2", "-√2/3", "√(10⁴¹)", "√3/10²⁰", "5 × ⁷√11/13", "-⁷√11", "∛2/9", "7∜3",
-		"π", "-π", "π/7", "-22π/7", "3/(7π)", "π²/e³", "-1/(3πe)", "e¹⁰⁰⁰⁰", "2/(3e¹⁰⁰⁰⁰)",
+		"π", "-π", "π/7", "-22π/7", "3/(7π)", "π²/e³", "-1/(3πe)", "e¹⁰⁰⁰⁰", "1 + √2", "-1 - √2", "(∛2 - √5)/3", "1 + 2 × ⁵√3 - π", "7π√2/3", "π²√2e³", "-√2/(2π)", "π × ⁵√3", "1/2 + 1/π", "e⁵√2 + 1/(πe)", "2/(3e¹⁰⁰⁰⁰)",
 		"1 : 3", "-1 : 3", "0 : 1", "10²⁰ : 3 : 7", "1 = 1", "1 = 2")
 
 	read := func(s string) value {
@@ -104,7 +104,7 @@ func TestSimple(t *testing.T) {
 		x  float64
 	}{
 		{"0", 0}, {"1", 1}, {"2", 2}, {"-3", -3}, {"1/2", 0.5}, {"0.3̅", 1.0 / 3}, {"√2", math.Sqrt2}, {"-√3", -math.Sqrt(3)},
-		{"π", math.Pi}, {"e", math.E}, {"1 + √2", 1 + math.Sqrt2}, {"sin 1", math.Sin(1)}, {"ln 2", math.Ln2},
+		{"π", math.Pi}, {"e", math.E}, {"1 + √2", 1 + math.Sqrt2}, {"π/2 - √2/3", math.Pi/2 - math.Sqrt2/3}, {"sin 1", math.Sin(1)}, {"ln 2", math.Ln2},
 	}
 	same := func(x, y float64) bool { return math.Abs(x-y) < 1e-9 }
 	check := func(in string, got value, err error, want, close bool) {
@@ -158,12 +158,12 @@ func TestSimple(t *testing.T) {
 	}
 }
 
-// TestDigits loses more and more digits of √2, and checks that those shown are right.
+// TestDigits loses more and more digits of ln 2, and checks that those shown are right.
 func TestDigits(t *testing.T) {
-	root := ratOf(flt(big.NewRat(2, 1)).Sqrt(flt(big.NewRat(2, 1))))
+	ln2 := ratOf(ln2F)
 	for k := 0; k <= 40; k++ {
 		for d := int64(1); d <= 13; d++ {
-			in := fmt.Sprintf("((10%s + √2) - 10%s)/%d", sup(k), sup(k), d)
+			in := fmt.Sprintf("((10%s + ln 2) - 10%s)/%d", sup(k), sup(k), d)
 			v, err := answer(in, newEnv(library))
 			if err != nil {
 				if k < 29 || err != errLost {
@@ -173,7 +173,7 @@ func TestDigits(t *testing.T) {
 			}
 			right := false
 			for n := 1; n <= 10; n++ {
-				s, _ := decimalString(new(big.Rat).Quo(root, big.NewRat(d, 1)), n)
+				s, _ := decimalString(new(big.Rat).Quo(ln2, big.NewRat(d, 1)), n)
 				right = right || show(v) == "≈ "+s
 			}
 			if !right {
@@ -202,7 +202,7 @@ func TestLibrary(t *testing.T) {
 
 // FuzzRun checks that no input crashes pfm, and that every error names its line.
 func FuzzRun(f *testing.F) {
-	for _, c := range cases {
+	for _, c := range slices.Concat(cases, algebraCases, proofCases) {
 		f.Add(c.in)
 	}
 	f.Fuzz(func(t *testing.T, in string) {

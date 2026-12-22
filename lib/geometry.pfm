@@ -1,5 +1,5 @@
 let hypotenuse(a, b) = √(a² + b²)
-let distance(a, b, c, d) = √((c - a)² + (d - b)²)
+let distance(x₁, y₁, x₂, y₂) = √((x₂ - x₁)² + (y₂ - y₁)²)
 let circumference(r) = 2πr
 let circlearea(r) = πr²
 let triangleperimeter(a, b, c) = a + b + c

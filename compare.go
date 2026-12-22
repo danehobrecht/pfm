@@ -31,8 +31,7 @@ func isIn(v value, set string) (bool, error) {
 	if !isNumber(v) {
 		return false, fmt.Errorf("%s is not a number", format(v))
 	}
-	t, ok := v.(*trans)
-	if (isApprox(v) || ok && t.pi != 0 && t.e != 0) && set != "ℝ" {
+	if (isApprox(v) || mixesPiAndE(v)) && set != "ℝ" {
 		// A number known to lie between two whole numbers is in none of ℤ, ℕ, and ℙ.
 		if _, err := whole("floor", v); set == "ℚ" || err != nil || decimal(v).IsInt() {
 			return false, fmt.Errorf("cannot tell whether %s is in %s", format(v), set)
@@ -59,6 +58,13 @@ func isIn(v value, set string) (bool, error) {
 	return in, nil
 }
 
+// mixesPiAndE reports whether v has both π and e in it. No one knows whether π + e is a fraction.
+func mixesPiAndE(v value) bool {
+	s, _ := v.(sum)
+	return slices.ContainsFunc(s, func(t term) bool { return t.pi != 0 }) &&
+		slices.ContainsFunc(s, func(t term) bool { return t.e != 0 })
+}
+
 // compare works out a = b, a ∈ b, and the rest. A large set on the left takes many steps.
 func (c *calc) compare(op string, a, b value) (value, error) {
 	if err := c.step(bulk(a)); err != nil {
@@ -68,6 +74,9 @@ func (c *calc) compare(op string, a, b value) (value, error) {
 }
 
 func compare(op string, a, b value) (value, error) {
+	if isPoly(a) || isPoly(b) {
+		return nil, needNumber(a, b)
+	}
 	var c int
 	switch {
 	case strings.Contains("∈∉⊆⊈∣∤", op):
@@ -118,75 +127,44 @@ func relate(op string, a, b value) (value, error) {
 	return is == strings.Contains("∈⊆∣", op), nil
 }
 
-// cmpReal compares two numbers, either of which may be a surd,
-// by raising both to a power that clears their roots.
+// cmpReal compares two numbers. Exact ones it subtracts: like terms cancel, so if they
+// are equal nothing is left, and if they are not, enough digits show which is larger.
 func cmpReal(x, y value) (int, error) {
+	if isPoly(x) || isPoly(y) {
+		return 0, needNumber(x, y)
+	}
 	if isApprox(x) || isApprox(y) {
 		return cmpDecimal(x, y)
 	}
-	if isTrans(x) || isTrans(y) {
-		return cmpTrans(x, y)
+	p, ok1 := x.(*big.Rat)
+	q, ok2 := y.(*big.Rat)
+	if ok1 && ok2 {
+		return p.Cmp(q), nil
 	}
-	c1, k1, r1 := parts(x)
-	c2, k2, r2 := parts(y)
-	if k1 == 1 && k2 == 1 {
-		return c1.Cmp(c2), nil
+	d := minus(x, y)
+	if x, ok := d.(*big.Rat); ok {
+		return x.Sign(), nil
 	}
-	if s1, s2 := c1.Sign(), c2.Sign(); s1 != s2 {
-		return big.NewInt(int64(s1)).Cmp(big.NewInt(int64(s2))), nil
+	z, e := near(d)
+	if new(big.Rat).Abs(z).Cmp(e) <= 0 {
+		return 0, cannotTell(x, y)
 	}
-	k := k1 / gcd(k1, k2) * k2
-	a, err := cleared(c1, k1, r1, k)
-	if err != nil {
-		return 0, err
-	}
-	b, err := cleared(c2, k2, r2, k)
-	if err != nil {
-		return 0, err
-	}
-	s := a.Cmp(b)
-	if c1.Sign() < 0 {
-		s = -s
-	}
-	return s, nil
+	return z.Sign(), nil
 }
 
-// cleared returns |c × ʲ√r| to the kth power, for j dividing k.
-func cleared(co *big.Rat, j int, r *big.Int, k int) (*big.Rat, error) {
-	a, err := powRat(new(big.Rat).Abs(co), big.NewInt(int64(k)))
-	if err != nil {
-		return nil, err
-	}
-	b, err := powRat(new(big.Rat).SetInt(r), big.NewInt(int64(k/j)))
-	if err != nil {
-		return nil, err
-	}
-	return a.Mul(a, b), nil
+func cannotTell(x, y value) error {
+	return fmt.Errorf("cannot tell whether %s and %s are equal", format(x), format(y))
 }
 
-// cmpTrans compares two numbers when one is a trans.
-// Unlike ones it compares by decimal.
-func cmpTrans(x, y value) (int, error) {
-	_, sx := x.(*surd)
-	_, sy := y.(*surd)
-	if !sx && !sy {
-		c1, a1, b1 := tparts(x)
-		c2, a2, b2 := tparts(y)
-		if a1 == a2 && b1 == b2 {
-			return c1.Cmp(c2), nil
-		}
-	}
-	return cmpDecimal(x, y)
-}
-
-// cmpDecimal compares two numbers by decimal, and says so if they are too close to tell.
+// cmpDecimal compares two numbers by decimal, when one is an approximation, and says so if they are too close to tell.
 func cmpDecimal(x, y value) (int, error) {
 	if x == y {
 		return 0, nil // one value, as in a = a
 	}
-	dx, dy := decimal(x), decimal(y)
-	if e := new(big.Rat).Add(off(x), off(y)); e.Sign() > 0 && gap(dx, dy).Cmp(e) <= 0 {
-		return 0, fmt.Errorf("cannot tell whether %s and %s are equal", format(x), format(y))
+	dx, ex := near(x)
+	dy, ey := near(y)
+	if e := new(big.Rat).Add(ex, ey); e.Sign() > 0 && gap(dx, dy).Cmp(e) <= 0 {
+		return 0, cannotTell(x, y)
 	}
 	return dx.Cmp(dy), nil
 }
@@ -199,9 +177,5 @@ func maybeZero(v value) bool {
 
 // exactlyEqual reports whether a and b are exactly equal. Approximations never are.
 func exactlyEqual(a, b value) bool {
-	if isApprox(a) || isApprox(b) || isTrans(a) || isTrans(b) {
-		return false
-	}
-	n, err := cmpReal(a, b)
-	return err == nil && n == 0
+	return !isApprox(a) && !isApprox(b) && isZero(minus(a, b))
 }

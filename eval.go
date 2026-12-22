@@ -13,14 +13,23 @@ type calc struct {
 	local map[string]value // the values of the function being called
 	depth int              // how many calls deep
 	steps *int             // calls so far on this line
+	holes *[]poly          // what this line divides by that has letters in it, so it must not be 0
 }
 
-func newCalc(e *env) *calc { return &calc{env: e, steps: new(int)} }
+func newCalc(e *env) *calc { return &calc{env: e, steps: new(int), holes: new([]poly)} }
 
 func (c *calc) eval(n *node) (value, error) {
 	switch n.op {
 	case "num", "bool":
 		return n.val, nil
+	case "letter":
+		if v, ok := c.local[n.name]; ok {
+			return v, nil
+		}
+		if v, ok := c.env.names[n.name]; ok {
+			return v, nil // it has been given a value since
+		}
+		return letter(n.name), nil
 	case "name":
 		return c.lookup(n.name)
 	case "Σ", "Π", "sequence":
@@ -213,7 +222,7 @@ func (c *calc) limit(n *node, side int) (*big.Int, error) {
 func (c *calc) scope() *calc {
 	local := map[string]value{}
 	maps.Copy(local, c.local)
-	return &calc{env: c.env, local: local, depth: c.depth, steps: c.steps}
+	return &calc{env: c.env, local: local, depth: c.depth, steps: c.steps, holes: c.holes}
 }
 
 // mod returns the remainder a - b⌊a/b⌋, so (-7) mod 3 is 2.

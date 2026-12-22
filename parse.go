@@ -28,19 +28,23 @@ import (
 // A sign may only start a sum, so two symbols in a row, as in 5 - -3, are an error.
 //
 // A run of letters is a function if one has that name, as in sin x or gcd(12, 18).
-// Otherwise each letter is a variable, so 4ac is 4 × a × c.
+// Otherwise each letter is a variable, so 4ac is 4 × a × c. A letter with no value is an error
+// at first. Then algebra.go reads the line again, and there the letter can stand for itself.
+// graph.go reads a graph: y = cases [, sum ≤ x ≤ sum].
 
 // A node is one piece of a parsed line. Op is "num", "bool", "name", "call",
-// "cases", "chain", "mod", "Σ", "Π", "sequence", "set", "…", "filter", "image", "list", "¬", "∀", "∃", "neg", "pos", "^", "%", "!", "°", "abs", "floor", "ceil",
+// "letter", "cases", "chain", "mod", "Σ", "Π", "sequence", "set", "…", "filter", "image", "list", "¬", "∀", "∃", "neg", "pos", "^", "%", "!", "°", "abs", "floor", "ceil",
 // "root", "ratio", or a two-sided operator such as "+" or "≤".
 type node struct {
-	op   string
-	val  value    // for num and bool
-	name string   // for name and call, and the letter for Σ, ∀, and others that have one
-	k    int      // for root: 2 for √, 3 for ∛
-	ops  []string // for chain: the comparisons between the kids
-	fn   callable // for call
-	kids []*node
+	op     string
+	val    value    // for num and bool
+	name   string   // for name and call, and the letter for Σ, ∀, and others that have one
+	bare   string   // for call: the value after it, when it has no parentheses, as in sin x
+	closed bool     // written in parentheses
+	k      int      // for root: 2 for √, 3 for ∛
+	ops    []string // for chain: the comparisons between the kids
+	fn     callable // for call
+	kids   []*node
 }
 
 type parser struct {
@@ -50,6 +54,8 @@ type parser struct {
 	params []string  // the values of the function being defined
 	self   *function // the function being defined, so it can call itself
 	abs    int       // how many |...| the parser is inside
+	note   string    // the comment at the end of the line
+	open   bool      // whether a letter with no value can stand for itself, as in algebra
 }
 
 func (p *parser) peek() token { return p.toks[p.pos] }
@@ -212,8 +218,4 @@ func word(t token) error {
 		return errors.New("otherwise needs a value before it, like 0 otherwise")
 	}
 	return fmt.Errorf("%s is not supported yet", t.text)
-}
-
-func subscript(t token) error {
-	return fmt.Errorf("small numbers below a name are only for log, like log₂ 8; %s is not log", t.text)
 }

@@ -45,19 +45,17 @@ func whole(op string, v value) (value, error) {
 	if !isNumber(v) {
 		return nil, fmt.Errorf("cannot take the %s of %s", name, format(v))
 	}
-	x := decimal(v)
-	n := new(big.Int).Div(x.Num(), x.Denom()) // rounds down, since the denominator is positive
-	if e := off(v); e.Sign() > 0 {
-		// A whole number that v might be, or be on either side of, leaves no way to tell.
-		f := new(big.Rat).SetInt(n)
-		if gap(x, f).Cmp(e) <= 0 || gap(x, f.Add(f, big.NewRat(1, 1))).Cmp(e) <= 0 {
-			return nil, fmt.Errorf("cannot tell the %s of %s, since it is approximate and close to a whole number", name, format(v))
-		}
+	n := new(big.Rat).SetInt(rounded(decimal(v), 0)) // the nearest whole number
+	side, err := cmpReal(v, n)
+	switch {
+	case err != nil:
+		return nil, fmt.Errorf("cannot tell the %s of %s, since it is approximate and close to a whole number", name, format(v))
+	case op == "floor" && side < 0:
+		n.Sub(n, big.NewRat(1, 1))
+	case op == "ceil" && side > 0:
+		n.Add(n, big.NewRat(1, 1))
 	}
-	if op == "ceil" && !x.IsInt() {
-		n.Add(n, big.NewInt(1))
-	}
-	return new(big.Rat).SetInt(n), nil
+	return n, nil
 }
 
 // Whole numbers.
@@ -113,7 +111,9 @@ func pick(a, b value, want int) (value, error) {
 	n, err := cmpReal(a, b)
 	if err != nil && (isApprox(a) || isApprox(b)) {
 		// Too close to tell, so either will do, if its error covers the other.
-		return newApprox(decimal(a), new(big.Rat).Add(off(a), new(big.Rat).Add(off(b), off(b))))
+		x, ex := near(a)
+		_, ey := near(b)
+		return newApprox(x, new(big.Rat).Add(ex, new(big.Rat).Add(ey, ey)))
 	}
 	if err != nil {
 		return nil, err

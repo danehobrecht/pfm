@@ -12,6 +12,8 @@ import (
 	"math"
 	"os"
 	"strings"
+
+	tty "golang.org/x/term"
 )
 
 var errUsage = errors.New("usage: pfm [-i] [file.pfm | math]")
@@ -35,6 +37,7 @@ func start(args []string) error {
 	if interactive {
 		args = args[1:]
 	}
+	fitGraphs()
 	e := newEnv(library)
 	sc := bufio.NewScanner(os.Stdin)
 	sc.Buffer(nil, math.MaxInt) // a line can be any length
@@ -62,6 +65,13 @@ func start(args []string) error {
 	}
 	prompt(e, shown(in, sc), os.Stdout)
 	return nil
+}
+
+// fitGraphs makes graphs fit in the terminal.
+func fitGraphs() {
+	if w, _, err := tty.GetSize(int(os.Stdout.Fd())); err == nil && w > 0 {
+		graphWidth = min(w-1, widest)
+	}
 }
 
 // runFile runs the program in a file.

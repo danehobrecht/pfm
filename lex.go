@@ -13,20 +13,22 @@ type kind int
 const (
 	tEnd  kind = iota
 	tNum       // a number, in num
-	tName      // a run of letters, such as x, ac, or sin
+	tName      // a run of letters, such as x, ac, or sin, with any digits below it, as in x₁
 	tWord      // a reserved word
 	tSup       // an exponent in superscript
 	tOp        // an operator, bracket, comma, or set
 )
 
 type token struct {
-	kind kind
-	text string
-	num  *big.Rat
-	up   string   // for tSup, the exponent written plainly: ⁿ⁻¹ is n-1
-	exp  *big.Int // for tSup, the exponent when it is a whole number
-	sub  string   // for tName, what is written below, as in log₂; for Σ, Π, and ), a limit such as n=1
-	held bool     // for tNum, written right after a letter, as in f1
+	kind  kind
+	text  string
+	num   *big.Rat
+	up    string   // for tSup, the exponent written plainly: ⁿ⁻¹ is n-1
+	exp   *big.Int // for tSup, the exponent when it is a whole number
+	sub   string   // for log, the base written below it, as in log₂; for Σ, Π, and ), a limit such as n=1
+	held  bool     // for tNum, written right after a letter, as in f1
+	prime int      // for tName, how many ' come after it: 1 in f'(x)
+	slash bool     // for ÷, written as /, which can stand for a fraction bar
 }
 
 var reserved = map[string]bool{
@@ -104,16 +106,31 @@ func scan(rs []rune, i int, last token) (token, int, error) {
 	return operator(rs, i)
 }
 
-// letters reads a name or a reserved word, with any digits written below it, as in log₂.
+// letters reads a name or a reserved word, with any digits written below it, as in x₁ or log₂.
 func letters(rs []rune, i int) (token, int) {
 	j := past(rs, i, isName)
-	t := token{kind: tName, text: string(rs[i:j])}
+	k := past(rs, j, isSub)
+	if string(rs[i:j]) == "log" {
+		return token{kind: tName, text: "log", sub: plain(rs[j:k], lower)}, k
+	}
+	t := token{kind: tName, text: string(rs[i:k])}
 	if reserved[t.text] {
 		t.kind = tWord
 	}
-	k := past(rs, j, isSub)
-	t.sub = plain(rs[j:k], lower)
-	return t, k
+	end := past(rs, k, isPrime)
+	t.prime = end - k
+	return t, end
+}
+
+// singles divides a run of letters into names of one letter each: acx₁ is a, c, and x₁.
+func singles(run string) []string {
+	var names []string
+	for rs := []rune(run); len(rs) > 0; {
+		n := past(rs, 1, isSub)
+		names = append(names, string(rs[:n]))
+		rs = rs[n:]
+	}
+	return names
 }
 
 // raised reads an exponent in superscript.
@@ -156,7 +173,7 @@ func operator(rs []rune, i int) (token, int, error) {
 	if !ok && !strings.ContainsRune(ops, r) {
 		return token{}, i, fmt.Errorf("%c is not a symbol pfm knows", r)
 	}
-	return token{kind: tOp, text: op}, i + 1, nil
+	return token{kind: tOp, text: op, slash: r == '/'}, i + 1, nil
 }
 
 // endsValue reports whether t can end a value, so a ! after it is a factorial.
@@ -190,6 +207,8 @@ func past(rs []rune, i int, ok func(rune) bool) int {
 func isRaised(r rune) bool { return raise[r] != 0 }
 
 func isLower(r rune) bool { return lower[r] != 0 }
+
+func isPrime(r rune) bool { return r == '\'' || r == '′' || r == '’' }
 
 func isSub(r rune) bool { return digit(r, subs) >= 0 }
 

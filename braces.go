@@ -75,10 +75,8 @@ func (p *parser) isFrom(i int) bool {
 	return p.toks[i].isLetter() && p.toks[i+1].kind == tOp && p.toks[i+1].text == "∈"
 }
 
-// isLetter reports whether t is one letter, with nothing below it.
-func (t token) isLetter() bool {
-	return t.kind == tName && t.sub == "" && utf8.RuneCountInString(t.text) == 1
-}
+// isLetter reports whether t is one letter, such as x or x₁.
+func (t token) isLetter() bool { return t.kind == tName && t.prime == 0 && len(singles(t.text)) == 1 }
 
 // from reads a letter and its set: n ∈ A.
 func (p *parser) from() (string, *node, error) {

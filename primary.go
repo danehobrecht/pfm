@@ -30,7 +30,11 @@ func (p *parser) primary() (*node, error) {
 	}
 	switch t.text {
 	case "(":
-		return p.parens()
+		n, err := p.parens()
+		if err == nil {
+			n.closed = true
+		}
+		return n, err
 	case "{":
 		return p.inside(p.members, "{", "}", 0)
 	case "∅":
@@ -88,8 +92,8 @@ func (p *parser) inside(read func() (*node, error), open, close string, abs int)
 
 // letters reads a run of letters: a variable, a call, or variables side by side.
 func (p *parser) letters(t token) (*node, error) {
-	if t.sub != "" && t.text != "log" {
-		return nil, subscript(t)
+	if t.prime > 0 {
+		return p.slope(t)
 	}
 	if v, ok := p.env.names[t.text]; ok && p.isVar(t.text) && !slices.Contains(p.params, t.text) {
 		return &node{op: "num", val: v}, nil // a definition keeps the value the name had when it was written
@@ -100,24 +104,42 @@ func (p *parser) letters(t token) (*node, error) {
 	if f := p.function(t.text); f != nil {
 		return p.call(t, f)
 	}
-	rs := []rune(t.text)
-	if len(rs) == 1 {
-		return nil, p.undefined(t)
+	names := singles(t.text)
+	if len(names) == 1 {
+		return p.letter(t)
 	}
-	for i, r := range rs {
-		s := string(r)
-		if !p.isVar(s) && !(i == len(rs)-1 && p.function(s) != nil) {
+	var toks []token
+	for i, s := range names {
+		if !p.isVar(s) && !(i == len(names)-1 && p.function(s) != nil) && !p.mayBeLetters(t.text) {
 			return nil, unread(t.text, s)
 		}
+		toks = append(toks, token{kind: tName, text: s})
 	}
 	// Split the letters, so 4ac is 4 × a × c.
-	var split []token
-	for _, r := range rs {
-		split = append(split, token{kind: tName, text: string(r)})
-	}
-	p.toks = slices.Concat(p.toks[:p.pos-1], split, p.toks[p.pos:])
+	p.toks = slices.Concat(p.toks[:p.pos-1], toks, p.toks[p.pos:])
 	p.pos--
 	return p.primary()
+}
+
+// slope reads f'(x), just after the f'.
+func (p *parser) slope(t token) (*node, error) {
+	f := p.function(t.text)
+	if f == nil || p.isVar(t.text) {
+		return nil, fmt.Errorf("%s' needs a function %s, like let %s(x) = x²", t.text, t.text, t.text)
+	}
+	s, err := slopeOf(t.text, f, t.prime)
+	if err != nil {
+		return nil, err
+	}
+	return p.call(token{kind: tName, text: s.name()}, s)
+}
+
+// letter reads a letter that has no value.
+func (p *parser) letter(t token) (*node, error) {
+	if p.mayBeLetter(t.text) {
+		return &node{op: "letter", name: t.text}, nil
+	}
+	return nil, p.undefined(t)
 }
 
 // unread explains a run of letters that pfm cannot read, since the letter s is not defined.
@@ -125,38 +147,26 @@ func unread(word, s string) error {
 	if sym, ok := shortcodes[word]; ok {
 		return fmt.Errorf("%s is not a word pfm reads; type :%s: for %s", word, word, sym)
 	}
-	return fmt.Errorf("%s is not a function pfm knows, and %s is not defined", word, s)
+	return undefined{fmt.Errorf("%s is not a function pfm knows, and %s is not defined", word, s)}
 }
 
 // undefined explains a letter that is not defined.
 func (p *parser) undefined(t token) error {
 	switch {
 	case p.isOp("("):
-		return fmt.Errorf("%s is not defined (use let %s(x) = ...)", t.text, t.text)
+		return undefined{fmt.Errorf("%s is not defined (use let %s(x) = ...)", t.text, t.text)}
 	case t.text == "x" && p.pos >= 2 && p.toks[p.pos-2].kind == tNum && p.peek().kind == tNum:
 		return errors.New("x is not defined; for times, use * or ×")
 	}
-	return fmt.Errorf("%s is not defined (use let %s = ...)", t.text, t.text)
+	return undefined{fmt.Errorf("%s is not defined (use let %s = ...)", t.text, t.text)}
 }
 
 // call reads a call of f, just after its name: f(5), gcd(12, 18), sin x,
 // sin²x, sin⁻¹ x, or log₂ 8.
 func (p *parser) call(t token, f callable) (*node, error) {
-	name := t.text
-	var power *node
-	if s := p.peek(); s.kind == tSup {
-		p.next()
-		if s.up == "-1" {
-			b, err := inverse(name, f)
-			if err != nil {
-				return nil, err
-			}
-			f, name = b, b.name
-		} else if e, err := p.reread(s.up); err != nil {
-			return nil, err
-		} else {
-			power = e
-		}
+	f, name, power, err := p.raisedCall(t, f)
+	if err != nil {
+		return nil, err
 	}
 	var args []*node
 	if t.sub != "" {
@@ -168,18 +178,41 @@ func (p *parser) call(t token, f callable) (*node, error) {
 		f, name = logBase, t.text+subText(t.sub)
 	}
 	want := f.arity() - len(args)
+	start, bare := p.pos, !p.isOp("(")
 	given, err := p.args(name, f, want)
 	if err != nil {
 		return nil, err
 	}
-	if len(given) != want {
+	if b, ok := f.(*builtin); len(given) != want && !(ok && b.more && len(given) > want) {
 		return nil, fmt.Errorf("%s takes %s, not %d", name, values(want), len(given))
 	}
 	n := &node{op: "call", fn: f, name: name, kids: append(args, given...)}
+	if bare {
+		n.bare = p.text(start, p.pos)
+	}
 	if power != nil {
 		n = &node{op: "^", kids: []*node{n, power}}
 	}
 	return n, nil
+}
+
+// raisedCall reads what is raised after the name of f: the ⁻¹ of sin⁻¹, which gives another function,
+// or the ² of sin²x, which gives a power.
+func (p *parser) raisedCall(t token, f callable) (callable, string, *node, error) {
+	s := p.peek()
+	if s.kind != tSup {
+		return f, t.text, nil, nil
+	}
+	p.next()
+	if s.up != "-1" {
+		power, err := p.reread(s.up)
+		return f, t.text, power, err
+	}
+	b, err := inverse(t.text, f)
+	if err != nil {
+		return nil, "", nil, err
+	}
+	return b, b.name, nil, nil
 }
 
 // inverse returns the inverse of f, as sin⁻¹ is for sin.

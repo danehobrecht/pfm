@@ -4,7 +4,6 @@ package main
 
 import (
 	"fmt"
-	"slices"
 	"strings"
 	"syscall/js"
 	"unicode/utf8"
@@ -13,7 +12,6 @@ import (
 // A page is a program running on a web page, with the prompt after it.
 // It asks the page for each line, and sends it what to print.
 type page struct {
-	env   *env
 	lines chan string
 	over  bool // another program has taken its place
 }
@@ -39,7 +37,7 @@ func (p *page) Write(b []byte) (int, error) {
 
 // run runs a program and then the prompt, as pfm -i does.
 func (p *page) run(src string) {
-	e := p.env
+	e := newEnv(library)
 	e.ask = &asker{in: p, out: p}
 	if err := runIn(e, strings.NewReader(src), p); err != nil {
 		fmt.Fprintln(p, err)
@@ -49,19 +47,22 @@ func (p *page) run(src string) {
 	}
 }
 
-// main gives the page five functions, and waits for it to call them.
+// main gives the page four functions, and waits for it to call them.
+// With each program and each line, the page says how many characters fit across its screen.
 func main() {
 	var p *page
 	js.Global().Set("pfmRun", js.FuncOf(func(_ js.Value, args []js.Value) any {
+		graphWidth = args[1].Int()
 		if p != nil {
 			p.over = true
 			close(p.lines)
 		}
-		p = &page{env: newEnv(library), lines: make(chan string, 1)}
+		p = &page{lines: make(chan string, 1)}
 		go p.run(args[0].String())
 		return nil
 	}))
 	js.Global().Set("pfmLine", js.FuncOf(func(_ js.Value, args []js.Value) any {
+		graphWidth = args[1].Int()
 		p.lines <- args[0].String()
 		return nil
 	}))
@@ -69,7 +70,6 @@ func main() {
 		return rows([]rune(args[0].String()))
 	}))
 	js.Global().Set("pfmSymbols", js.FuncOf(func(js.Value, []js.Value) any { return buttons() }))
-	js.Global().Set("pfmNames", js.FuncOf(func(js.Value, []js.Value) any { return p.env.defined() }))
 	send("ready", "")
 	select {}
 }
@@ -93,23 +93,6 @@ func buttons() []any {
 				add(sym, sym, "power"+n)
 			}
 		}
-	}
-	return list
-}
-
-// defined lists what a program has defined, such as n and prime(n).
-func (e *env) defined() []any {
-	var names []string
-	for name := range e.names {
-		names = append(names, name)
-	}
-	for name, f := range e.funcs {
-		names = append(names, sample(name, f))
-	}
-	slices.Sort(names)
-	var list []any
-	for _, name := range names {
-		list = append(list, name)
 	}
 	return list
 }

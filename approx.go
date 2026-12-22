@@ -1,13 +1,12 @@
 package main
 
 import (
-	"errors"
 	"fmt"
 	"math/big"
 )
 
 // An approx is a decimal approximation, for a number pfm cannot write exactly,
-// such as 1 + √2. It keeps 30 significant digits, and err, the most x can be off by.
+// such as sin 1. It keeps 30 significant digits, and err, the most x can be off by.
 type approx struct{ x, err *big.Rat }
 
 var errLost = fmt.Errorf("the answer is lost; pfm keeps %d digits, and this needs more", digits)
@@ -51,23 +50,10 @@ func gap(x, y *big.Rat) *big.Rat {
 	return d.Abs(d)
 }
 
-// off returns the most that decimal(v) can be off by.
-func off(v value) *big.Rat {
-	e := new(big.Rat)
-	switch v := v.(type) {
-	case *surd:
-		return e.Mul(e.Abs(v.c), pow10(-2*digits))
-	case *trans:
-		return e.Mul(e.Abs(v.decimal()), pow10(-2*digits))
-	case *approx:
-		return v.err
-	}
-	return e
-}
-
 // approxArith does arithmetic on approximations.
 func approxArith(op string, a, b value) (value, error) {
-	x, y, ex, ey := decimal(a), decimal(b), off(a), off(b)
+	x, ex := near(a)
+	y, ey := near(b)
 	z, err := new(big.Rat), new(big.Rat)
 	switch op {
 	case "+":
@@ -82,7 +68,7 @@ func approxArith(op string, a, b value) (value, error) {
 		return newApprox(z.Mul(x, y), err.Add(err, new(big.Rat).Mul(ex, ey)))
 	}
 	if y.Sign() == 0 && ey.Sign() == 0 {
-		return nil, errors.New("cannot divide by zero")
+		return nil, errZero
 	}
 	least := new(big.Rat).Sub(ay, ey) // the least |y| can be
 	if least.Sign() <= 0 {
@@ -104,7 +90,7 @@ func approxLn(v value) (value, error) {
 // spread returns f(v) as an approximation, off by as much as f changes
 // between the least and the most v can be.
 func spread(v value, f func(*big.Rat) (*big.Rat, error)) (value, error) {
-	x, e := decimal(v), off(v)
+	x, e := near(v)
 	y, err := f(x)
 	if err != nil {
 		return nil, err
@@ -159,8 +145,9 @@ func (a *approx) pow(n *big.Int) (value, error) {
 
 // approxPow returns v to the power e, approximately, as e^(e ln v).
 func approxPow(v, e value) (value, error) {
-	x, y := decimal(v), decimal(e)
-	if maybeZero(v) && off(v).Sign() > 0 {
+	x, ex := near(v)
+	y := decimal(e)
+	if maybeZero(v) && ex.Sign() > 0 {
 		return nil, fmt.Errorf("cannot raise %s to the power %s, since it may be zero", format(v), format(e))
 	}
 	switch x.Sign() {
@@ -168,14 +155,14 @@ func approxPow(v, e value) (value, error) {
 		if y.Sign() > 0 {
 			return new(big.Rat), nil
 		}
-		return nil, errors.New("cannot divide by zero")
+		return nil, errZero
 	case -1:
 		// A negative number has a real power only when the power is a fraction with an odd denominator.
 		q, ok := e.(*big.Rat)
 		if !ok || q.Denom().Bit(0) == 0 {
 			return nil, fmt.Errorf("cannot raise %s to the power %s", format(v), format(e))
 		}
-		r, err := approxPow(roundApprox(new(big.Rat).Neg(x), off(v)), e)
+		r, err := approxPow(roundApprox(new(big.Rat).Neg(x), ex), e)
 		if err != nil || q.Num().Bit(0) == 0 {
 			return r, err
 		}

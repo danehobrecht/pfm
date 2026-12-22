@@ -20,6 +20,19 @@ func newEnv(outer *env) *env {
 	return &env{names: map[string]value{}, funcs: map[string]*function{}, outer: outer}
 }
 
+// set gives a letter a value, or none when v is nil. Functions forget their answers,
+// since a function such as f(x) = ax² may use the letter.
+func (e *env) set(name string, v value) {
+	if e.names[name] = v; v == nil {
+		delete(e.names, name)
+	}
+	delete(e.funcs, name)
+	for _, f := range e.funcs {
+		clear(f.memo)
+		f.kept = 0
+	}
+}
+
 // function returns the function with this name: the user's own,
 // then one from a library, then one built in. It returns nil if there is none.
 func (e *env) function(name string) callable {
@@ -52,6 +65,7 @@ type function struct {
 type builtin struct {
 	name string
 	n    int      // how many values it takes
+	more bool     // whether it takes more than that, as max does
 	inv  *builtin // its inverse, as sin⁻¹ for sin
 	do   func(c *calc, args []value) (value, error)
 }
@@ -76,6 +90,9 @@ const (
 
 func (c *calc) call(n *node, args []value) (value, error) {
 	f, ok := n.fn.(*function)
+	if s, is := n.fn.(*slope); is {
+		return c.slope(s, args[0])
+	}
 	if !ok {
 		return c.callBuiltin(n, args)
 	}
@@ -104,15 +121,21 @@ func (c *calc) call(n *node, args []value) (value, error) {
 	for i, p := range f.params {
 		local[p] = args[i]
 	}
-	v, err := (&calc{env: f.env, local: local, depth: depth, steps: c.steps}).eval(f.body)
+	holes := len(*c.holes)
+	v, err := (&calc{env: f.env, local: local, depth: depth, steps: c.steps, holes: c.holes}).eval(f.body)
 	if err != nil {
 		return nil, err
 	}
-	f.remember(key.String(), v)
+	if len(*c.holes) == holes {
+		f.remember(key.String(), v)
+	}
 	return v, nil
 }
 
 func (c *calc) callBuiltin(n *node, args []value) (value, error) {
+	if p, ok := args[0].(poly); ok && n.name == "factor" {
+		return c.factorPoly(p)
+	}
 	for _, a := range args {
 		if !isNumber(a) {
 			return nil, fmt.Errorf("%s takes numbers, not %s", n.name, format(a))

@@ -126,6 +126,13 @@ func (c *calc) truth(n *node, side int) (bool, error) {
 // quantify works out ∀ or ∃, up to the first value that settles it.
 func (c *calc) quantify(n *node) (value, error) {
 	all := n.op == "∀"
+	if all {
+		if s, err := c.always(n); s != "" || err != nil {
+			return s == "proved", err
+		}
+	} else if xs, every, err := c.where(n); err != errInfinite {
+		return every || len(xs) > 0, err
+	}
 	answer := all
 	err := c.each(n, func(x, v value) (bool, error) {
 		b, ok := v.(bool)

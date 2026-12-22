@@ -17,26 +17,36 @@ func (c *calc) root(v value, k int) (value, error) {
 		}
 		return nil, fmt.Errorf("%s has no real %s", format(v), rootName(k))
 	}
-	if isApprox(v) || isTrans(v) {
-		return spread(v, func(x *big.Rat) (*big.Rat, error) { return signedRoot(x, k), nil })
+	if !isApprox(v) {
+		if y, err := exactRoot(terms(v), k); err != errNoForm {
+			return y, err
+		}
 	}
-	co, k1, r := parts(v)
-	if k1*k > maxIndex {
+	return spread(v, func(x *big.Rat) (*big.Rat, error) { return signedRoot(x, k), nil })
+}
+
+// exactRoot returns ᵏ√s when s is one term, with powers of π and e that k divides.
+func exactRoot(s sum, k int) (value, error) {
+	t := s[0]
+	if len(s) > 1 || t.pi%k != 0 || t.e%k != 0 {
+		return nil, errNoForm
+	}
+	if t.k*k > maxIndex {
 		return nil, errors.New("a root this deep is not supported")
 	}
-	q, err := powRat(new(big.Rat).Abs(co), big.NewInt(int64(k1)))
+	q, err := powRat(new(big.Rat).Abs(t.c), big.NewInt(int64(t.k)))
 	if err != nil {
 		return nil, err
 	}
-	q.Mul(q, new(big.Rat).SetInt(r))
-	s, err := c.radical(q, k1*k)
+	y, err := radical(q.Mul(q, new(big.Rat).SetInt(t.r)), t.k*k)
 	if err != nil {
 		return nil, err
 	}
-	if co.Sign() < 0 {
-		s = times(big.NewRat(-1, 1), s)
+	if t.c.Sign() < 0 {
+		y.c.Neg(y.c)
 	}
-	return s, nil
+	y.pi, y.e = t.pi/k, t.e/k
+	return add(sum{y}), nil
 }
 
 // signedRoot returns ᵏ√x approximately. For an even root of x < 0 it returns 0,
@@ -45,7 +55,7 @@ func signedRoot(x *big.Rat, k int) *big.Rat {
 	if x.Sign() < 0 && k%2 == 0 {
 		return new(big.Rat)
 	}
-	y := approxRoot(new(big.Rat).Abs(x), k)
+	y := approxRoot(new(big.Rat).Abs(x), k, 2*digits)
 	if x.Sign() < 0 {
 		y.Neg(y)
 	}
@@ -62,35 +72,24 @@ func rootName(k int) string {
 	return fmt.Sprintf("%dth root", k)
 }
 
-// radical is the package function radical,
-// but it approximates a root too large to simplify.
-func (c *calc) radical(q *big.Rat, k int) (value, error) {
-	v, err := radical(q, k)
-	if err == errHuge {
-		x := approxRoot(q, k)
-		return newApprox(x, new(big.Rat).Mul(x, pow10(-2*digits)))
-	}
-	return v, err
-}
-
-// radical returns ᵏ√q, for q ≥ 0, exactly and in simplest form.
-func radical(q *big.Rat, k int) (value, error) {
+// radical returns ᵏ√q, for q ≥ 0, as one term in simplest form.
+func radical(q *big.Rat, k int) (term, error) {
 	if q.Sign() == 0 {
-		return new(big.Rat), nil
+		return fractionTerm(new(big.Rat)), nil
 	}
 	// ᵏ√(n/d) is ᵏ√(n dᵏ⁻¹) / d, which keeps the root out of the denominator.
 	d := q.Denom()
 	m := new(big.Int).Mul(q.Num(), ipow(d, k-1))
 	if m.BitLen() > limit {
-		return nil, errTooLarge
+		return term{}, errTooLarge
 	}
 	out, in, err := split(m, k)
 	if err != nil {
-		return nil, err
+		return term{}, err
 	}
 	co := new(big.Rat).SetFrac(out, d)
 	if len(in) == 0 {
-		return co, nil
+		return fractionTerm(co), nil
 	}
 	// Use the smallest index: ⁴√4 is √2.
 	g := k
@@ -101,7 +100,7 @@ func radical(q *big.Rat, k int) (value, error) {
 	for _, f := range in {
 		r.Mul(r, ipow(f.p, f.e/g))
 	}
-	return &surd{c: co, k: k / g, r: r}, nil
+	return term{c: co, k: k / g, r: r}, nil
 }
 
 // A factor is pᵉ.
@@ -115,12 +114,13 @@ const bound = 10000
 
 // split writes m > 0 as outᵏ × in, where in has no factor that is a kth power,
 // and returns out and the factors of in, each with a different p.
+// It returns errNoForm when m is too large to simplify.
 func split(m *big.Int, k int) (*big.Int, []factor, error) {
 	if t := iroot(m, k); ipow(t, k).Cmp(m) == 0 {
 		return t, nil, nil
 	}
 	if m.BitLen() > 4096 {
-		return nil, nil, errHuge
+		return nil, nil, errNoForm
 	}
 	out := big.NewInt(1)
 	var in []factor
@@ -142,7 +142,7 @@ func split(m *big.Int, k int) (*big.Int, []factor, error) {
 		// Every prime factor of m is over bound. Below boundᵏ⁺¹, m has at most k of them,
 		// so it is a perfect jth power with j as large as can be, or has no repeated factor.
 		if m.Cmp(ipow(big.NewInt(bound), k+1)) >= 0 {
-			return nil, nil, errHuge
+			return nil, nil, errNoForm
 		}
 		for j := k; j >= 1; j-- {
 			if t := iroot(m, j); ipow(t, j).Cmp(m) == 0 {
@@ -195,11 +195,11 @@ func iroot(m *big.Int, k int) *big.Int {
 // digits is how many decimal digits approximations keep.
 const digits = 30
 
-// approxRoot returns ᵏ√q, for q ≥ 0, correct to about 60 significant digits.
-func approxRoot(q *big.Rat, k int) *big.Rat {
+// approxRoot returns ᵏ√q, for q ≥ 0, correct to n digits after the point.
+func approxRoot(q *big.Rat, k, n int) *big.Rat {
 	d := q.Denom()
 	m := new(big.Int).Mul(q.Num(), ipow(d, k-1))
-	ten := ipow(big.NewInt(10), 2*digits)
+	ten := ipow(big.NewInt(10), n)
 	m.Mul(m, ipow(ten, k))
 	return new(big.Rat).SetFrac(iroot(m, k), new(big.Int).Mul(d, ten))
 }

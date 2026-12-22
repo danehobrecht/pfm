@@ -13,9 +13,7 @@ func format(v value) string {
 	switch v := v.(type) {
 	case *big.Rat:
 		return v.RatString()
-	case *surd:
-		return v.String()
-	case *trans:
+	case sum:
 		return v.String()
 	case ratio:
 		var s []string
@@ -38,73 +36,9 @@ func format(v value) string {
 	return fmt.Sprint(v)
 }
 
-// String writes s the way it is typed: 2√3/3, -∛2, 2 × ⁵√3.
-func (s *surd) String() string {
-	rad := map[int]string{2: "√", 3: "∛", 4: "∜"}[s.k]
-	if rad == "" {
-		rad = sup(s.k) + "√"
-	}
-	rad += s.r.String()
-	n := s.c.Num()
-	var b strings.Builder
-	switch {
-	case n.IsInt64() && n.Int64() == 1:
-	case n.IsInt64() && n.Int64() == -1:
-		b.WriteString("-")
-	case s.k > 4:
-		b.WriteString(n.String() + " × ")
-	default:
-		b.WriteString(n.String())
-	}
-	b.WriteString(rad)
-	if !s.c.IsInt() {
-		b.WriteString("/" + s.c.Denom().String())
-	}
-	return b.String()
-}
-
-// String writes t the way it is typed: π/6, 2π/3, -π, 3/(2π), π²e.
-// π/6 rather than 1/6π, since 1/6π is read as 1/(6π).
-func (t *trans) String() string {
-	var top, bottom []string
-	for _, f := range []struct {
-		s string
-		k int
-	}{{"π", t.pi}, {"e", t.e}} {
-		switch {
-		case f.k == 1:
-			top = append(top, f.s)
-		case f.k > 1:
-			top = append(top, f.s+sup(f.k))
-		case f.k == -1:
-			bottom = append(bottom, f.s)
-		case f.k < -1:
-			bottom = append(bottom, f.s+sup(-f.k))
-		}
-	}
-	n, d := t.c.Num(), t.c.Denom()
-	s := strings.Join(top, "")
-	switch {
-	case s == "" || !n.IsInt64() || max(n.Int64(), -n.Int64()) != 1:
-		s = n.String() + s
-	case n.Sign() < 0:
-		s = "-" + s
-	}
-	if d.Cmp(big.NewInt(1)) != 0 {
-		bottom = append([]string{d.String()}, bottom...)
-	}
-	switch len(bottom) {
-	case 0:
-		return s
-	case 1:
-		return s + "/" + bottom[0]
-	}
-	return s + "/(" + strings.Join(bottom, "") + ")"
-}
-
 // show writes v the way a book writes an answer: exactly, then as a decimal
 // when that adds something. 3/2 = 1.5, 1/3 = 0.3̅, 2√2 ≈ 2.828427125.
-// A number with no exact form shows only its decimal: ≈ 2.414213562.
+// A number with no exact form shows only its decimal: ≈ 0.8414709848.
 func show(v value) string {
 	switch v := v.(type) {
 	case *big.Rat:
@@ -121,9 +55,8 @@ func show(v value) string {
 			return format(v) + " = " + d
 		}
 		return format(v) + " ≈ " + d
-	case *surd, *trans:
-		d, _ := decimalString(decimal(v), 10)
-		return format(v) + " ≈ " + d
+	case sum:
+		return format(v) + " " + format(roundApprox(v.near()))
 	}
 	return format(v)
 }

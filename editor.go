@@ -8,7 +8,7 @@ import (
 	"strings"
 	"unicode"
 
-	"golang.org/x/term"
+	tty "golang.org/x/term"
 )
 
 // An editor reads lines typed at a terminal. The arrows move and recall
@@ -32,11 +32,11 @@ func newEditor(f *os.File, w io.Writer) *editor {
 
 // read shows prompt and reads a line, until Enter. Ctrl-D on an empty line ends.
 func (ed *editor) read(prompt string) (string, bool) {
-	old, err := term.MakeRaw(ed.fd)
+	old, err := tty.MakeRaw(ed.fd)
 	if err != nil {
 		return "", false
 	}
-	defer term.Restore(ed.fd, old)
+	defer tty.Restore(ed.fd, old)
 	return ed.line(prompt)
 }
 
@@ -119,7 +119,7 @@ func (ed *editor) clear(k rune) bool {
 // While the menu is open, it asks for the mouse, and asks where the cursor is,
 // to know where the menu's rows are.
 func (ed *editor) draw(prompt string, l *entry) {
-	width, _, err := term.GetSize(ed.fd)
+	width, _, err := tty.GetSize(ed.fd)
 	if err != nil || width <= 0 {
 		width = 80
 	}

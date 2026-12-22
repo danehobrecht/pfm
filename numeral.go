@@ -4,7 +4,9 @@ import (
 	"errors"
 	"fmt"
 	"math/big"
+	"slices"
 	"strings"
+	"unicode"
 )
 
 // number reads a decimal number that starts rs[i:], such as 42, 1.25, or 0.16̅,
@@ -122,10 +124,13 @@ func based(rs []rune, i int) (token, int, error) {
 	for _, r := range rs[j:k] {
 		b = min(b*10+digit(r, subs), 99)
 	}
-	if b < 2 || b > 36 {
-		return token{}, 0, errors.New("a base must be from 2 to 36")
-	}
 	x, err := inBase(rs[i:j], int64(b))
+	if b < 2 || b > 36 {
+		err = errors.New("a base must be from 2 to 36")
+	}
+	if err != nil && slices.ContainsFunc(rs[i:j], unicode.IsLetter) {
+		return token{}, i, nil // A₁ is a name, and 2A₁ is 2 × A₁
+	}
 	return token{kind: tNum, text: string(rs[i:k]), num: x}, k, err
 }
 

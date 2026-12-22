@@ -5,16 +5,17 @@ import (
 	"math/big"
 )
 
-// Trigonometry is exact at multiples of π/6 and π/4, as in sin 30° = 1/2.
+// Trigonometry is exact at multiples of 15°, as in sin 30° = 1/2.
 
 // twelfths returns m when v is mπ/12, for 0 ≤ m < 24.
 func twelfths(v value) (int, bool) {
 	switch v := v.(type) {
 	case *big.Rat:
 		return 0, v.Sign() == 0
-	case *trans:
-		m := new(big.Rat).Mul(v.c, big.NewRat(12, 1))
-		if v.pi != 1 || v.e != 0 || !m.IsInt() {
+	case sum:
+		t := v[0]
+		m := new(big.Rat).Mul(t.c, big.NewRat(12, 1))
+		if len(v) > 1 || t.k > 1 || t.pi != 1 || t.e != 0 || !m.IsInt() {
 			return 0, false
 		}
 		return int(new(big.Int).Mod(m.Num(), big.NewInt(24)).Int64()), true
@@ -22,44 +23,52 @@ func twelfths(v value) (int, bool) {
 	return 0, false
 }
 
-// sine returns sin(mπ/12) when it is a fraction or one radical.
-func sine(m int) (value, bool) {
+// rootOver4 returns √r/4.
+func rootOver4(r int64) term { return term{c: big.NewRat(1, 4), k: 2, r: big.NewInt(r)} }
+
+// sines are sin 0°, sin 15°, and on to sin 90°.
+var sines = []value{
+	new(big.Rat),
+	minus(sum{rootOver4(6)}, sum{rootOver4(2)}),
+	big.NewRat(1, 2),
+	times(big.NewRat(2, 1), sum{rootOver4(2)}),
+	times(big.NewRat(2, 1), sum{rootOver4(3)}),
+	add(sum{rootOver4(6), rootOver4(2)}),
+	big.NewRat(1, 1),
+}
+
+// tangents are tan(-75°), tan(-60°), and on to tan 75°.
+var tangents = func() []value {
+	var ts []value
+	for m := -5; m <= 5; m++ {
+		t, _ := exactArith("÷", sine(m), sine(m+6))
+		ts = append(ts, t)
+	}
+	return ts
+}()
+
+// sine returns sin(mπ/12).
+func sine(m int) value {
 	m = (m%24 + 24) % 24
-	var v value
-	switch m % 12 {
-	case 0:
-		v = new(big.Rat)
-	case 2, 10:
-		v = big.NewRat(1, 2)
-	case 3, 9:
-		v = &surd{c: big.NewRat(1, 2), k: 2, r: big.NewInt(2)}
-	case 4, 8:
-		v = &surd{c: big.NewRat(1, 2), k: 2, r: big.NewInt(3)}
-	case 6:
-		v = big.NewRat(1, 1)
-	default:
-		return nil, false
+	switch {
+	case m >= 12:
+		return times(big.NewRat(-1, 1), sine(m-12))
+	case m > 6:
+		return sines[12-m]
 	}
-	if m >= 12 {
-		v = times(big.NewRat(-1, 1), v)
-	}
-	return v, true
+	return sines[m]
 }
 
 func sinOf(c *calc, v value) (value, error) {
 	if m, ok := twelfths(v); ok {
-		if s, ok := sine(m); ok {
-			return s, nil
-		}
+		return sine(m), nil
 	}
 	return trig(v, sinF)
 }
 
 func cosOf(c *calc, v value) (value, error) {
 	if m, ok := twelfths(v); ok {
-		if s, ok := sine(m + 6); ok {
-			return s, nil
-		}
+		return sine(m + 6), nil
 	}
 	return trig(v, cosF)
 }
@@ -92,8 +101,7 @@ func quotient(name string, top, bottom func(*calc, value) (value, error)) func(*
 
 // twelfthsPi returns mπ/12.
 func twelfthsPi(m int) value {
-	v, _ := newTrans(big.NewRat(int64(m), 12), 1, 0)
-	return v
+	return times(big.NewRat(int64(m), 12), constants["π"])
 }
 
 // within checks that -1 ≤ v ≤ 1.
@@ -111,7 +119,7 @@ func asinOf(c *calc, v value) (value, error) {
 		return nil, err
 	}
 	for m := -6; m <= 6; m++ {
-		if s, ok := sine(m); ok && exactlyEqual(s, v) {
+		if exactlyEqual(sine(m), v) {
 			return twelfthsPi(m), nil
 		}
 	}
@@ -131,12 +139,7 @@ func acosOf(c *calc, v value) (value, error) {
 
 func atanOf(c *calc, v value) (value, error) {
 	for m := -5; m <= 5; m++ {
-		s, ok1 := sine(m)
-		co, ok2 := sine(m + 6)
-		if !ok1 || !ok2 {
-			continue
-		}
-		if t, err := c.arith("÷", s, co); err == nil && exactlyEqual(t, v) {
+		if exactlyEqual(tangents[m+5], v) {
 			return twelfthsPi(m), nil
 		}
 	}

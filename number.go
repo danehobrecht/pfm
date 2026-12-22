@@ -4,19 +4,12 @@ import (
 	"errors"
 	"fmt"
 	"math/big"
+	"slices"
 )
 
-// A value is a number (a *big.Rat, a *surd, a *trans, or an *approx), a bool, a ratio,
+// A value is a number (a *big.Rat, a sum, or an *approx), a bool, a ratio,
 // a set, a list, or a numbers, which is an infinite set such as ℕ.
 type value any
-
-// A surd is c × ᵏ√r, a real number that is not rational:
-// r > 1 has no factor that is a kth power, and k is as small as it can be.
-type surd struct {
-	c *big.Rat
-	k int
-	r *big.Int
-}
 
 // A ratio such as 3 : 4, kept in lowest terms.
 type ratio []*big.Int
@@ -30,43 +23,36 @@ const maxPower = 10_000
 // limit caps the size of every number, in bits, so a huge one cannot hang the program.
 const limit = 1_000_000
 
-var (
-	errTooLarge = errors.New("result too large")
-	errHuge     = errors.New("this root is too large to simplify")
-)
+var errTooLarge = errors.New("result too large")
 
 func isNumber(v value) bool {
 	switch v.(type) {
-	case *big.Rat, *surd, *trans, *approx:
+	case *big.Rat, sum, *approx:
 		return true
 	}
 	return false
 }
 
-// decimal returns the number v as a fraction, approximating a surd.
-func decimal(v value) *big.Rat {
+// near returns the number v as a fraction, and the most that can be off by.
+func near(v value) (x, err *big.Rat) {
 	switch v := v.(type) {
-	case *surd:
-		return new(big.Rat).Mul(v.c, approxRoot(new(big.Rat).SetInt(v.r), v.k))
-	case *trans:
-		return v.decimal()
+	case sum:
+		return v.near()
 	case *approx:
-		return v.x
+		return v.x, v.err
 	}
-	return v.(*big.Rat)
+	return v.(*big.Rat), new(big.Rat)
+}
+
+// decimal returns the number v as a fraction, approximating a sum such as 1 + √2.
+func decimal(v value) *big.Rat {
+	x, _ := near(v)
+	return x
 }
 
 func isZero(v value) bool {
 	x, ok := v.(*big.Rat)
 	return ok && x.Sign() == 0
-}
-
-// parts returns the number v as c × ᵏ√r. A fraction is c × ¹√1.
-func parts(v value) (*big.Rat, int, *big.Int) {
-	if s, ok := v.(*surd); ok {
-		return s.c, s.k, s.r
-	}
-	return v.(*big.Rat), 1, big.NewInt(1)
 }
 
 // times returns the fraction x times the number v.
@@ -75,10 +61,12 @@ func times(x *big.Rat, v value) value {
 		return new(big.Rat)
 	}
 	switch v := v.(type) {
-	case *surd:
-		return &surd{c: new(big.Rat).Mul(x, v.c), k: v.k, r: v.r}
-	case *trans:
-		return &trans{c: new(big.Rat).Mul(x, v.c), pi: v.pi, e: v.e}
+	case sum:
+		s := slices.Clone(v)
+		for i := range s {
+			s[i].c = new(big.Rat).Mul(x, s[i].c)
+		}
+		return s
 	case *approx:
 		return roundApprox(new(big.Rat).Mul(x, v.x), new(big.Rat).Mul(new(big.Rat).Abs(x), v.err))
 	}
@@ -88,14 +76,14 @@ func times(x *big.Rat, v value) value {
 func size(x *big.Rat) int { return max(x.Num().BitLen(), x.Denom().BitLen()) }
 
 func sizeOf(v value) int {
-	switch v := v.(type) {
-	case *approx:
-		return size(v.x)
-	case *trans:
-		return size(v.c)
+	if a, ok := v.(*approx); ok {
+		return size(a.x)
 	}
-	co, _, r := parts(v)
-	return max(size(co), r.BitLen())
+	n := 0
+	for _, t := range terms(v) {
+		n = max(n, size(t.c), t.r.BitLen())
+	}
+	return n
 }
 
 func makeRatio(vs []value) (value, error) {

@@ -21,6 +21,17 @@ func newBuiltins() map[string]*builtin {
 	two := func(name string, f func(value, value) (value, error)) *builtin {
 		return &builtin{name: name, n: 2, do: func(c *calc, a []value) (value, error) { return f(a[0], a[1]) }}
 	}
+	many := func(name string, f func(value, value) (value, error)) *builtin {
+		return &builtin{name: name, n: 2, more: true, do: func(c *calc, a []value) (v value, err error) {
+			v = a[0]
+			for _, x := range a[1:] {
+				if v, err = f(v, x); err != nil {
+					return nil, err
+				}
+			}
+			return v, nil
+		}}
+	}
 	b := map[string]*builtin{
 		"sin":    one("sin", sinOf),
 		"cos":    one("cos", cosOf),
@@ -31,10 +42,10 @@ func newBuiltins() map[string]*builtin {
 		"ln":     one("ln", lnOf),
 		"log":    one("log", func(c *calc, v value) (value, error) { return logOf(big.NewRat(10, 1), v) }),
 		"factor": one("factor", factorOf),
-		"gcd":    two("gcd", gcdOf),
-		"lcm":    two("lcm", lcmOf),
-		"max":    two("max", func(a, b value) (value, error) { return pick(a, b, 1) }),
-		"min":    two("min", func(a, b value) (value, error) { return pick(a, b, -1) }),
+		"gcd":    many("gcd", gcdOf),
+		"lcm":    many("lcm", lcmOf),
+		"max":    many("max", func(a, b value) (value, error) { return pick(a, b, 1) }),
+		"min":    many("min", func(a, b value) (value, error) { return pick(a, b, -1) }),
 		"C":      two("C", choose),
 	}
 	b["sin"].inv = one("sin⁻¹", asinOf)
@@ -58,8 +69,10 @@ func lnOf(c *calc, v value) (value, error) {
 	if err := positive("ln", v); err != nil {
 		return nil, err
 	}
-	if t, ok := v.(*trans); ok && t.pi == 0 && t.c.Cmp(big.NewRat(1, 1)) == 0 {
-		return big.NewRat(int64(t.e), 1), nil // ln eᵇ is b
+	if s, ok := v.(sum); ok && len(s) == 1 && s[0].e != 0 {
+		if b := int64(s[0].e); exactlyEqual(v, sum{{c: big.NewRat(1, 1), k: 1, r: one, e: int(b)}}) {
+			return big.NewRat(b, 1), nil // ln eᵇ is b
+		}
 	}
 	if x, ok := v.(*big.Rat); ok && x.Cmp(big.NewRat(1, 1)) == 0 {
 		return new(big.Rat), nil

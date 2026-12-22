@@ -2,7 +2,7 @@
 
 ## Preface
 
-pfm is a programming language whose notation is mathematics. You define a function as a book defines it. You make a decision with a definition by cases, and you repeat something with a sum, or with a function defined in terms of itself. You gather numbers into a set, and say what is true of all of them. You write √ for a square root and ∈ for "is in". If you can read a math book, you can already read most programs in pfm. This guide is about writing them.
+pfm is a programming language whose notation is mathematics. You define a function as a book defines it. You make a decision with a definition by cases, and you repeat something with a sum, or with a function defined in terms of itself. You gather numbers into a set, and say what is true of all of them, and pfm can sometimes prove it. You write √ for a square root and ∈ for "is in". If you can read a math book, you can already read most programs in pfm. This guide is about writing them.
 
 The language began with a small disappointment. The task was to write a program that finds prime numbers, and the method was plain: divide, and see whether the result is a whole number. But most languages do not divide the way mathematics does. They turn the answer into a decimal, and round it to fit the computer. Before you can write down a simple idea about numbers, you have to learn what the computer does to numbers. In pfm, 1/3 is one third. The computer's side of things is kept out of the way.
 
@@ -10,9 +10,9 @@ You can use pfm as a calculator, and we will start there, because a single line 
 
 This guide assumes that you know some math, about as much as a high school teaches. It does not assume that you have ever written a program.
 
-pfm is a small language, and it leaves a lot out. It does not solve equations, draw graphs, or keep track of units. In return, it can be described in a few pages and learned quickly.
+pfm is a small language, and it leaves a lot out. It does not keep track of units, or take integrals, and the equations it solves are the ones in a first course in algebra. In return, it can be described in a few pages and learned quickly.
 
-Chapter 1 is a tutorial, and you should read it at the keyboard. Chapter 2 is about numbers. Chapter 3 goes back over deciding and repeating, which are the heart of programming. Chapter 4 is about sets and logic. Chapter 5 is about whole programs, with three longer examples. Chapter 6 describes the functions that pfm provides, and Chapter 7 the keyboard. The appendices list the formulas that come with pfm, and every symbol it reads.
+Chapter 1 is a tutorial, and you should read it at the keyboard. Chapter 2 is about numbers. Chapter 3 goes back over deciding and repeating, which are the heart of programming. Chapter 4 is about sets and logic. Chapter 5 is about algebra, graphs, and proof. Chapter 6 is about whole programs, with three longer examples. Chapter 7 describes the functions that pfm provides, and Chapter 8 the keyboard. The appendices list the formulas that come with pfm, and every symbol it reads.
 
 ## Chapter 1: A Tutorial
 
@@ -108,7 +108,7 @@ To give a number a name, use `let`:
 
 `let n = 91` is what a book says, and it means what it means in a book: from here on, n is 91. pfm prints nothing after it, since there is nothing to answer.
 
-A name for a number is always a single letter. This is what allows pfm to read `2n` as 2 × n, and `4ac` as 4 × a × c, as every book does.
+A name for a number is a single letter. This is what allows pfm to read `2n` as 2 × n, and `4ac` as 4 × a × c, as every book does.
 
 Compare these two lines:
 
@@ -230,7 +230,7 @@ pfm printed `n = `, and we typed `91`. Run it again with another number, and it 
 
 This is the program that we set out to write in the Preface. It is four lines long, and each of them is something that you might find in a book.
 
-The menu of symbols opens at the prompt, and in the editor vim once you have set it up, as Chapter 7 shows. Other editors do not have it. There you can type the whole name of a symbol, with a colon at each end, as in `let n :in: :naturals:`. pfm reads it as the symbol.
+The menu of symbols opens at the prompt, and in the editor vim once you have set it up, as Chapter 8 shows. Other editors do not have it. There you can type the whole name of a symbol, with a colon at each end, as in `let n :in: :naturals:`. pfm reads it as the symbol.
 
 **Exercise 1-8.** What does the program do if you answer `1/2`? What if you answer `0`?
 
@@ -314,12 +314,33 @@ Roots, π, and e are kept exact too, and simplified as you would by hand. Type `
     pfm> π + π
     2π ≈ 6.283185307
 
-This has a limit. pfm does not keep a sum of unlike things, such as 1 and √2. It gives the decimal alone:
+A sum of unlike things, such as 1 and √2, stays a sum. pfm multiplies it out, collects what is alike, and leaves no root at the bottom of a fraction:
 
-    pfm> 1 + √2
-    ≈ 2.414213562
+    pfm> (1 + √2)²
+    3 + 2√2 ≈ 5.828427125
+    pfm> 1/(1 + √2)
+    √2 - 1 ≈ 0.4142135624
 
-There is nothing before the `≈` because pfm no longer has the exact number. It has about 30 digits, which is more than it shows, and nearly always more than a program needs.
+The golden ratio, φ, is a number whose square is 1 more than itself. Since pfm has the number and not just its digits, it can say so for certain:
+
+    pfm> let φ = (1 + √5)/2
+    pfm> φ² = φ + 1
+    true
+
+An exponent that you can write in raised letters, digits, and signs, such as eˣ⁺¹, needs nothing special. Raised type has no fraction bar, and nothing raised can be raised again. For an exponent like 2/3, give it a letter first:
+
+    pfm> let t = 2/3
+    pfm> 8ᵗ
+    4
+
+For one that changes, such as the -x²/2 in the bell curve, use a function: after `let p(t) = eᵗ`, write `p(-x²/2)`.
+
+Some numbers have no exact form to write. The sine of 1 is one, and pfm gives the decimal alone:
+
+    pfm> sin 1
+    ≈ 0.8414709848
+
+There is nothing before the `≈` because there is nothing to put there. pfm keeps about 30 digits, which is more than it shows, and nearly always more than a program needs. It does the same with a sum of more than 10 unlike terms, which no one would want to read.
 
 ### 2.4 Comparing
 
@@ -336,9 +357,9 @@ The last is false because ten 3s are not the same as 3s forever.
 
 Note that an `=` without `let` asks a question. It never changes a value. If x is 4, then `x = 5` is `false`, and x is still 4.
 
-When a number is known only by its decimal, there is a trap. (1 + √3) - √3 is 1, but pfm has only the digits of 1 + √3 to work from. They cannot show whether the result is 1 or something extremely close to it. pfm says so, and does not guess:
+When a number is known only by its decimal, there is a trap. (1 + sin 1) - sin 1 is 1, but pfm has only the digits of 1 + sin 1 to work from. They cannot show whether the result is 1 or something extremely close to it. pfm says so, and does not guess:
 
-    pfm> (1 + √3) - √3 = 1
+    pfm> (1 + sin 1) - sin 1 = 1
     cannot tell whether ≈ 1 and 1 are equal
 
 **Exercise 2-2.** Find a fraction between π and 22/7.
@@ -349,11 +370,16 @@ Powers come first, then multiplication and division, then addition and subtracti
 
     pfm> let x = 3
     pfm> 1/2x
-    1/6 = 0.16̅
-    pfm> 1/2 × x
+    write 1/(2x) or (1/2)x, since a reader may take this either way
+    pfm> (1/2)x
     3/2 = 1.5
 
-Things written side by side are multiplied before anything is divided, so 1/2x means 1/(2x). With a × it is (1/2) × x. If a reader might wonder which you mean, use parentheses.
+On paper, a fraction bar shows what is under it. A / does not, and people read 1/2x in two ways. pfm does not guess. The same is true of a / after a function without parentheses:
+
+    pfm> sin π/2
+    write sin(π/2) or (sin π)/2, since a reader may take this either way
+
+Where there is no such doubt, things written side by side are multiplied before anything is divided, so x/2y is x/(2y).
 
     pfm> -3²
     -9
@@ -391,6 +417,18 @@ A small number below the line is a base. Type `:base2` for ₂, and any other ba
     255
 
 **Exercise 2-3.** What is the last digit of 2¹⁰⁰? Let pfm find it, with one short line.
+
+### 2.7 Names with a Number Below
+
+When a book needs two of something, it writes x₁ and x₂. So can you. Type `x`, then `:sub1`. Here is the slope of the line through two points, (x₁, y₁) and (x₂, y₂):
+
+    pfm> let slope(x₁, y₁, x₂, y₂) = (y₂ - y₁)/(x₂ - x₁)
+    pfm> slope(1, 2, 3, 8)
+    3
+
+x₁ is still one name, so x₁y₂ is x₁ × y₂. But a capital letter can also be a digit, and A₁₆ is the number 10 in base 16, as in the last section.
+
+**Exercise 2-4.** The two solutions of ax² + bx + c = 0 are usually called x₁ and x₂. Define `x₁(a, b, c)` and `x₂(a, b, c)`. What are the sum and the product of the solutions of x² - x - 1 = 0?
 
 ## Chapter 3: Deciding and Repeating
 
@@ -701,14 +739,14 @@ One can go inside another. This says that every even number from 4 to 100 is a s
 
 Christian Goldbach guessed in 1742 that it is true of every even number above 2. No one has proved it.
 
-pfm can only try the members one at a time, so the set must be finite. That is less than a proof. Leonhard Euler noticed that n² + n + 41 is prime for a great many n:
+Here pfm tries the members one at a time, so the set must be finite. That is less than a proof. Leonhard Euler noticed that n² + n + 41 is prime for a great many n:
 
     pfm> ∀n ∈ {1, …, 39}, n² + n + 41 ∈ ℙ
     true
     pfm> ∀n ∈ {1, …, 40}, n² + n + 41 ∈ ℙ
     false
 
-Someone who stopped at 39 would have been sure, and wrong.
+Someone who stopped at 39 would have been sure, and wrong. Section 5.5 shows how to do better than try.
 
 **Exercise 4-4.** Why must n² + n + 41 fail at n = 40? You do not need pfm for this.
 
@@ -744,9 +782,229 @@ A list of two is a pair, and a set can hold pairs. These are the points with who
 
 **Exercise 4-6.** Print the first 20 Fibonacci numbers in one list.
 
-## Chapter 5: Programs
+## Chapter 5: Algebra
 
-### 5.1 What a Function Remembers
+### 5.1 Letters with No Value
+
+So far, every letter has stood for a number by the time pfm had to work something out. It need not:
+
+    pfm> (x + 1)²
+    x² + 2x + 1
+    pfm> (a + b)(a - b)
+    a² - b²
+
+No one has said what x is, so pfm leaves it as x, and does what you would do on paper: it multiplies out, and puts like terms together. The answer is true for every x. When it is not, pfm says so:
+
+    pfm> (x² - 1)/(x - 1)
+    x + 1, x ≠ 1
+
+If x were 1, this would divide by 0.
+
+If x does have a value, pfm uses it, as always. At the prompt this can surprise you, when a letter still has a value from an hour ago. To take the value away, type `let x ∈ ℝ`, and when pfm asks, press Enter and nothing else. Then x is any real number, which is what a book means by those words.
+
+The result can have several letters, and any exact numbers, but it must be a polynomial. This is a small part of algebra, but it goes a long way. A function takes a polynomial as readily as a number:
+
+    pfm> let f(x) = x² - 3x
+    pfm> f(10)
+    70
+    pfm> f(x + 1) - f(x)
+    2x - 2
+
+A function can also have letters that are left open:
+
+    pfm> let q(x) = ax² + bx + c
+    pfm> q(2)
+    4a + 2b + c
+    pfm> let a = 3
+    pfm> q(2)
+    2b + c + 12
+
+**Exercise 5-1.** Multiply out (a + b)⁵. Where have you seen the numbers in it? Compare them with C(5, k) for k from 0 to 5.
+
+### 5.2 Equations
+
+An equation with a letter that has no value is a question: what is the letter?
+
+    pfm> 2x + 3 = 11
+    x = 4
+    pfm> x² - 5x + 6 = 0
+    x ∈ {2, 3}
+    pfm> x² = x + 1
+    x ∈ {(1 - √5)/2, (1 + √5)/2}
+
+When there is more than one solution, pfm gives the set of them. The last set holds the golden ratio, from Section 2.3. pfm looks for real numbers only, and when there are none, the set is empty:
+
+    pfm> x² + 1 = 0
+    x ∈ ∅
+
+To look somewhere else, use the notation for sets from Section 4.2. Then the set may be infinite, as long as what follows the colon is an equation:
+
+    pfm> {n ∈ ℕ : n² = 9}
+    {3}
+
+If both sides are the same for every x, the equation is simply true:
+
+    pfm> (a + b)² = a² + 2ab + b²
+    true
+
+To solve an equation by hand, you often factor it first. `factor` does this for a polynomial in one letter, as it does for a whole number:
+
+    pfm> factor(x² - 5x + 6)
+    (x - 2)(x - 3)
+    pfm> factor(x⁴ - 1)
+    (x + 1)(x - 1)(x² + 1)
+
+pfm works the same way. It factors, and then solves each factor by itself. It can do that when the factor has degree 2 or less, or is as simple as x³ - 5. Otherwise it says so:
+
+    pfm> x³ - x - 1 = 0
+    pfm cannot solve this; it has a part of degree 3 that does not factor
+
+**Exercise 5-2.** A ball is dropped from 100 meters, and after t seconds its height is 100 - 4.9t². When does it land? Why are there two answers?
+
+### 5.3 Graphs
+
+To draw a graph, write its equation as a book does, with y on the left. After a comma, say how far x goes:
+
+    pfm> y = x² - 2, -3 ≤ x ≤ 3
+     8                               │
+                                     │
+       ⠘⣄                            │                            ⣠⠋
+     6  ⠈⢆                           │                           ⡰⠁
+         ⠈⢧⡀                         │                         ⢀⡼⠁
+           ⠳⡀                        │                        ⢀⠞
+     4      ⠙⣄                       │                       ⣠⠋
+             ⠈⢦⡀                     │                     ⢀⡴⠁
+               ⠱⣄                    │                    ⣠⠎
+     2          ⠈⢢⡀                  │                  ⢀⡔⠁
+                  ⠙⢦⡀                │                ⢀⡴⠋
+                    ⠙⢦⡀              │              ⢀⡴⠋
+     0 ───────────────⠙⠦⡀────────────┼────────────⢀⠴⠋───────────────
+                        ⠈⠓⢤⡀         │         ⢀⡤⠚⠁
+                           ⠈⠓⠦⣄⣀     │     ⣀⣠⠴⠚⠁
+    -2                         ⠈⠉⠑⠒⠒⠒⠲⠒⠒⠒⠊⠉⠁
+       -3                            0                             3
+
+If you leave out the limits, x goes from -5 to 5. pfm chooses how far y goes. Any function of x will do, and the limits can be any numbers:
+
+    pfm> y = sin x, -2π ≤ x ≤ 2π
+       1      ⢀⡠⠤⠤⣀                   │    ⢀⡠⠤⠤⣀
+             ⣠⠏   ⠈⢧⡀                 │   ⣠⠏   ⠈⢧⡀
+            ⣰⠃      ⢳⡀                │  ⣰⠃      ⢳⡀
+     0.5   ⢰⠃        ⢳                │ ⢰⠃        ⢳
+          ⢠⠃          ⢣               │⢠⠃          ⢣
+         ⢀⡎           ⠈⣆              ⢀⡎           ⠈⣆
+       0 ⠸─────────────⠘⡄─────────────⡼─────────────⠘⡄─────────────⡤
+                        ⠹⡀           ⡸⠁              ⠹⡀           ⡸⠁
+                         ⢣          ⢠⠃│               ⢣          ⢠⠃
+    -0.5                  ⢧        ⢠⠇ │                ⢧        ⢠⠇
+                          ⠈⢧      ⢠⠏  │                ⠈⢧      ⢠⠏
+                           ⠈⢳⡀   ⣰⠋   │                 ⠈⢳⡀   ⣰⠋
+      -1                     ⠉⠒⠖⠊⠁    │                   ⠉⠒⠖⠊⠁
+         -2π                          0                           2π
+
+A graph is often the quickest way to see what a function does. The one that pfm could not solve in the last section, x³ - x - 1 = 0, has a solution where its graph crosses 0:
+
+    pfm> y = x³ - x - 1, 1 ≤ x ≤ 2
+     6
+
+                                                               ⢀⣠⠴⠚⠉
+     4                                                     ⢀⣠⠴⠚⠉
+                                                       ⣀⡤⠔⠚⠉
+                                                  ⢀⣠⠴⠒⠋⠁
+     2                                       ⣀⡠⠴⠒⠋⠁
+                                      ⢀⣀⡠⠤⠒⠊⠉⠁
+                               ⣀⣀⡤⠤⠖⠒⠋⠉
+     0 ──────────────⢀⣀⣀⡠⠤⠤⠒⠒⠋⠉⠁────────────────────────────────────
+       ⢀⣀⣀⣀⣀⠤⠤⠤⠴⠒⠒⠒⠉⠉⠉
+       ⠈
+    -2
+       1                                                           2
+
+It is near 1.3. The next section finds more digits.
+
+**Exercise 5-3.** Draw y = 1/x and y = tan x. What happens where they are not defined?
+
+### 5.4 Slopes
+
+The slope of a curve says how fast it rises. If f is a function, f' is its slope, and you type it with an apostrophe:
+
+    pfm> let f(x) = x³ - x - 1
+    pfm> f'(x)
+    3x² - 1
+    pfm> f'(2)
+    11
+
+A book calls f' the derivative of f. f'' is the slope of the slope. pfm takes the slope of any function that comes out as a polynomial, and of no others.
+
+Where a smooth curve is highest or lowest, its slope is 0. Suppose that you have 100 meters of fence, to go around three sides of a field, with a river on the fourth. If the two sides that meet the river are x meters each, the third is 100 - 2x:
+
+    pfm> let area(x) = x(100 - 2x)
+    pfm> area'(x) = 0
+    x = 25
+    pfm> area(25)
+    1250
+
+Slopes also solve equations. In Section 3.4 we found √2 with a sequence of Newton's, in which each guess gave a better one. That was one case of a method that works for almost any function. Follow the slope down from the curve to 0, and you land closer to the solution than you began:
+
+    pfm> let f(x) = x³ - x - 1
+    pfm> let x(n) = 1 if n = 0, x(n - 1) - f(x(n - 1))/f'(x(n - 1)) otherwise
+    pfm> x(1)
+    3/2 = 1.5
+    pfm> x(2)
+    31/23 ≈ 1.347826087
+    pfm> x(3)
+    71749/54142 ≈ 1.325200399
+    pfm> x(4)
+    448712783118393/338723203112569 ≈ 1.324718174
+
+The solution is 1.324717957, to ten digits, and x(4) already has six of them. The next has all ten.
+
+**Exercise 5-4.** An open box is made from a sheet of cardboard, 12 inches by 12, by cutting a square of side x from each corner and folding up the sides. Which x makes the largest box?
+
+### 5.5 Proof
+
+In Chapter 1 we added the numbers from 1 to 100, and pfm did 100 additions. There is a formula that does without them. It is said that Carl Friedrich Gauss found it as a schoolboy: the sum of the numbers from 1 to n is n(n + 1)/2. We could try it for every n up to 50, as in Section 4.5. But we want to know that it is true for every natural number, and there is no end to those.
+
+Write ℕ in place of the finite set, and pfm looks for a proof:
+
+    pfm> ∀n ∈ ℕ, Σₖ₌₁ⁿ k = n(n + 1)/2
+    proved
+
+The proof is by induction. First, the formula is true for n = 1. Second, if it is true for some n, then it is true for n + 1. To see that, add n + 1 to both sides. On the left you have the sum up to n + 1. On the right you have n(n + 1)/2 + n + 1, which is (n + 1)(n + 2)/2, and that is the formula for n + 1. So it is true for 1, and therefore for 2, and therefore for 3, and so on without end. The second step is algebra, with a letter that has no value, and that is why pfm can do it.
+
+Here are some others:
+
+    pfm> ∀n ∈ ℕ, Σₖ₌₁ⁿ (2k - 1) = n²
+    proved
+    pfm> ∀n ∈ ℕ, Σₖ₌₀ⁿ 2ᵏ = 2ⁿ⁺¹ - 1
+    proved
+    pfm> ∀n ∈ ℕ, 6 ∣ n³ - n
+    proved
+
+When algebra alone is enough, the set can be ℝ, and there can be more than one letter:
+
+    pfm> ∀x, y ∈ ℝ, (x + y)(x - y) = x² - y²
+    proved
+
+A statement that is not true needs only one n to show it, and pfm gives you the first:
+
+    pfm> ∀n ∈ ℕ, n² + n + 41 ∈ ℙ
+    false, at n = 40
+
+There is a third answer:
+
+    pfm> ∀n ∈ ℕ, n < 2ⁿ
+    cannot tell; it is true for n from 1 to 50
+
+This one is true, and you can prove it, but pfm cannot. It proves that two formulas are equal, or that one number divides another, when they are made of sums, products, powers, and factorials. No program can prove everything that is true. That is itself a theorem, which Kurt Gödel proved in 1931. So `cannot tell` means what it says, and the rest is up to you.
+
+**Exercise 5-5.** Find a formula for the sum of the first n cubes, and have pfm prove it. Compare it with the sum of the first n numbers.
+
+**Exercise 5-6.** Prove, on paper, that n < 2ⁿ for every n ∈ ℕ.
+
+## Chapter 6: Programs
+
+### 6.1 What a Function Remembers
 
 A function remembers the values that other names had when you defined it:
 
@@ -764,7 +1022,7 @@ It also means that order matters. A function must come after the functions that 
 
 You may define any name again, except π, e, and symbols such as Σ, which are fixed.
 
-### 5.2 Asking
+### 6.2 Asking
 
 After `let`, ∈ asks the person who runs the program for a value. pfm checks what they type, and asks again if it is not in the set:
 
@@ -775,45 +1033,55 @@ After `let`, ∈ asks the person who runs the program for a value. pfm checks wh
     pfm> n²
     9
 
+If the person presses Enter and types nothing, n is left open, as in Section 5.1.
+
 So choose the set with care. If a program needs a whole number, say `let n ∈ ℕ`, and the rest of the program need not worry about 1/2. If it needs a month, say `let m ∈ {1, …, 12}`, and it need not worry about 13. Any set will do.
 
-### 5.3 Example: Savings
+It also helps to say what the letter is for. Anything after a `#` is a comment. It is for people, and pfm does not work it out. But when pfm asks for a value, it shows the comment on that line first. You will see this in the next section. Use a comment as well where a reader of your program might wonder what a line does, or why.
+
+### 6.3 Example: Savings
 
 Our first longer program, `examples/savings.pfm`, finds the interest that savings earn:
 
-    let P ∈ ℝ
-    let r ∈ ℝ
-    let t ∈ ℝ
+    let P ∈ ℝ  # the amount saved
+    let r ∈ ℝ  # the rate for a year, like 5%
+    let t ∈ ℝ  # how many years
     interest(P, r, t) if r < 1, interest(P, r%, t) otherwise
 
-P is the amount saved, r is the rate for a year, and t is the number of years. `interest` comes with pfm, and Appendix A lists others like it. It is P(1 + r)ᵗ - P, the formula for compound interest.
+`interest` comes with pfm, and Appendix A lists others like it. It is P(1 + r)ᵗ - P, the formula for compound interest.
 
     $ pfm examples/savings.pfm
+    the amount saved
     P = 1000
+    the rate for a year, like 5%
     r = 5%
+    how many years
     t = 3
     1261/8 = 157.625
 
 The formula is the easy part. The last line is there because of people. One will type a rate as `5%`, and another as `5`. So a rate of 1 or more is taken as a percent. A good program expects that its reader will not type exactly what its writer had in mind.
 
-**Exercise 5-1.** What does the program do with a rate of `0.5`? What should you type for half of a percent?
+**Exercise 6-1.** What does the program do with a rate of `0.5`? What should you type for half of a percent?
 
-### 5.4 Example: The Day of the Week
+### 6.4 Example: The Day of the Week
 
 On what day of the week was July 4, 1776? There is a formula for it, found by Christian Zeller in the 1880s. This is `examples/weekday.pfm`:
 
     let z(m, d, y) = (d + ⌊13(m + 1)/5⌋ + y + ⌊y/4⌋ - ⌊y/100⌋ + ⌊y/400⌋) mod 7
     let weekday(m, d, y) = z(m + 12, d, y - 1) if m < 3, z(m, d, y) otherwise
-    let m ∈ {1, …, 12}
-    let d ∈ {1, …, 31}
-    let y ∈ ℕ
+    let m ∈ {1, …, 12}  # the month
+    let d ∈ {1, …, 31}  # the day
+    let y ∈ ℕ  # the year
     weekday(m, d, y)
 
-Here m is the month, d is the day, and y is the year. The answer is the number of the day: 1 for Sunday, 2 for Monday, and so on to 6 for Friday, with 0 for Saturday.
+The answer is the number of the day: 1 for Sunday, 2 for Monday, and so on to 6 for Friday, with 0 for Saturday.
 
     $ pfm examples/weekday.pfm
+    the month
     m = 7
+    the day
     d = 4
+    the year
     y = 1776
     5
 
@@ -825,15 +1093,15 @@ February is the trouble, since its length changes. Zeller avoided it by starting
 
 This is a common way to write a program: one function for the simple case, and another that turns every other case into it.
 
-**Exercise 5-2.** On what day of the week were you born?
+**Exercise 6-2.** On what day of the week were you born?
 
-**Exercise 5-3.** How many times is the 13th a Friday in a given year? Write a program that asks for the year. Use a sum.
+**Exercise 6-3.** How many times is the 13th a Friday in a given year? Write a program that asks for the year. Use a sum.
 
-### 5.5 Example: Counting the Primes
+### 6.5 Example: Counting the Primes
 
 How many primes are there up to n? There is no simple formula. But Gauss noticed, at about fifteen, that the count is not far from n/ln n. The program `examples/primes.pfm` prints both, so that we can compare them:
 
-    let c(n) = Σₖ₌₁ⁿ (1 if k ∈ ℙ, 0 otherwise)
+    let c(n) = Σₖ₌₁ⁿ (1 if k ∈ ℙ, 0 otherwise)  # how many primes there are up to n
     let n ∈ ℕ
     c(n)
     n/ln n if n > 1, 0 otherwise
@@ -851,11 +1119,11 @@ The last line of the program has two cases because ln 1 is 0, and pfm will not d
 
 There is a limit on the size of n. pfm gives up on a line that takes more than a million steps, so n must be less than 1000000.
 
-**Exercise 5-4.** For n = 100000, by what percent does n/ln n miss the count?
+**Exercise 6-4.** For n = 100000, by what percent does n/ln n miss the count?
 
-**Exercise 5-5.** Twin primes are primes that are 2 apart, such as 11 and 13. Count the pairs below 1000.
+**Exercise 6-5.** Twin primes are primes that are 2 apart, such as 11 and 13. Count the pairs below 1000.
 
-### 5.6 Ways to Run pfm
+### 6.6 Ways to Run pfm
 
 These are typed in the terminal:
 
@@ -866,7 +1134,7 @@ These are typed in the terminal:
 
 `-i` is the one to use while you are writing a program. The program's functions are still there when the prompt appears, so you can try them one at a time.
 
-### 5.7 When Something Is Wrong
+### 6.7 When Something Is Wrong
 
 When pfm cannot read a line, it says why, and if it can, what to type instead:
 
@@ -877,9 +1145,9 @@ When pfm cannot read a line, it says why, and if it can, what to type instead:
 
 Nothing is lost. Press the up arrow, fix the line, and press Enter. In a program, pfm stops at the line with the mistake, and prints the line and its number.
 
-## Chapter 6: Functions That pfm Provides
+## Chapter 7: Functions That pfm Provides
 
-### 6.1 Whole Numbers and Sizes
+### 7.1 Whole Numbers and Sizes
 
 The bars of |x| give the absolute value. ⌊x⌋ rounds down to a whole number. ⌈x⌉, typed `:leftceiling` and `:rightceiling`, rounds up:
 
@@ -890,7 +1158,7 @@ The bars of |x| give the absolute value. ⌊x⌋ rounds down to a whole number. 
     pfm> ⌈17/5⌉
     4
 
-`max` and `min` pick the largest and the smallest of their values. `gcd` is the greatest common divisor, and `lcm` is the least common multiple. (`factor`, for the primes that make up a number, is in Section 4.6.) For example:
+`max` and `min` pick the largest and the smallest of their values. `gcd` is the greatest common divisor, and `lcm` is the least common multiple. (`factor` is in Sections 4.6 and 5.2.) For example:
 
     pfm> max(3, √10)
     √10 ≈ 3.16227766
@@ -914,7 +1182,7 @@ The bars of |x| give the absolute value. ⌊x⌋ rounds down to a whole number. 
 
 When pfm provides a function, use it. But it is worth knowing how you would write it.
 
-### 6.2 Angles
+### 7.2 Angles
 
 `sin`, `cos`, `tan`, `sec`, `csc`, and `cot` are built in. An angle is in radians unless you write °, which is `:degree`.
 
@@ -925,7 +1193,10 @@ When pfm provides a function, use it. But it is worth knowing how you would writ
     pfm> sin 30
     ≈ -0.9880316241
 
-The last is a common mistake. It is the sine of 30 radians, which is a correct answer to a question that you probably did not mean to ask.
+The last is a common mistake. It is the sine of 30 radians, which is a correct answer to a question that you probably did not mean to ask. The answer is exact for every multiple of 15°:
+
+    pfm> cos 15°
+    (√2 + √6)/4 ≈ 0.9659258263
 
 Powers and inverses go where a book puts them. ⁻¹ is `:inverse`.
 
@@ -939,7 +1210,7 @@ Note that sin⁻¹ is the inverse of the sine, not 1/sin.
 
 A function with a single simple value needs no parentheses, so `sin x` is fine. Otherwise use them.
 
-### 6.3 Logarithms
+### 7.3 Logarithms
 
 `log` is base 10. For another base, write it below the line. `ln` is base e:
 
@@ -950,11 +1221,11 @@ A function with a single simple value needs no parentheses, so `sin x` is fine. 
     pfm> ln(e²)
     2
 
-**Exercise 6-1.** Money at 5% a year doubles in ln 2/ln 1.05 years. Check that with a function that searches for the year.
+**Exercise 7-1.** Money at 5% a year doubles in ln 2/ln 1.05 years. Check that with a function that searches for the year.
 
-## Chapter 7: The Keyboard
+## Chapter 8: The Keyboard
 
-### 7.1 The Menu
+### 8.1 The Menu
 
 If a symbol is on your keyboard, type it. If it is not, type a colon and the start of its name. A menu opens, and narrows as you type.
 
@@ -964,15 +1235,15 @@ If a symbol is on your keyboard, type it. If it is not, type a colon and the sta
 
 You do not have to know pfm's name for a symbol, because most have several. `:times`, `:multiply`, and `:multiplication` all find ×. Appendix B lists them.
 
-### 7.2 Raised and Lowered Text
+### 8.2 Raised and Lowered Text
 
 `:power` raises what you type right after it. `:power10` gives ¹⁰, and `:powern-1` gives ⁿ⁻¹. The menu shows the result as you type, and Enter takes it.
 
-`:sub` lowers what you type in the same way. After a Σ, a Π, or a sequence, `:subi=0` gives ᵢ₌₀. After `log`, `:sub2` gives the base in log₂.
+`:sub` lowers what you type in the same way. After a Σ, a Π, or a sequence, `:subi=0` gives ᵢ₌₀. After `log`, `:sub2` gives the base in log₂. After a letter, `:sub1` gives the ₁ in x₁.
 
 In the menu these two end in `…`, to show that they need a value. If you choose one from the menu before you have typed its whole name, type the value next.
 
-### 7.3 Whole Names
+### 8.3 Whole Names
 
 Where there is no menu, such as in most editors, type the whole name of a symbol with a colon at each end. pfm reads it as the symbol:
 
@@ -981,7 +1252,7 @@ Where there is no menu, such as in most editors, type the whole name of a symbol
 
 This makes a formula long and hard to read, so use the menu where you can.
 
-### 7.4 Other Keys
+### 8.4 Other Keys
 
     up, down          earlier and later lines
     left, right       move along the line; with Option or Ctrl, by a word
@@ -992,7 +1263,7 @@ This makes a formula long and hard to read, so use the menu where you can.
     Ctrl-C            drop the line
     Ctrl-D            leave; so does typing exit
 
-### 7.5 vim
+### 8.5 vim
 
 If you use the vim editor, it can open the same menu in any file whose name ends in `.pfm`. Add this line to your `.vimrc`, with the path to pfm's folder:
 
@@ -1029,7 +1300,7 @@ The exact answer is a very long fraction. The payment is after the `≈`, and it
 ### A.2 Geometry
 
     hypotenuse(a, b) = √(a² + b²)
-    distance(a, b, c, d) = √((c - a)² + (d - b)²)
+    distance(x₁, y₁, x₂, y₂) = √((x₂ - x₁)² + (y₂ - y₁)²)
     circumference(r) = 2πr
     circlearea(r) = πr²
     triangleperimeter(a, b, c) = a + b + c
@@ -1041,7 +1312,7 @@ The exact answer is a very long fraction. The payment is after the `≈`, and it
     cylindervolume(r, h) = πr²h
     conevolume(r, h) = πr²h/3
 
-`distance` is from the point (a, b) to the point (c, d). `heron` is the area of a triangle, given its three sides.
+`distance` is from the point (x₁, y₁) to the point (x₂, y₂). `heron` is the area of a triangle, given its three sides.
 
 ### A.3 Counting
 

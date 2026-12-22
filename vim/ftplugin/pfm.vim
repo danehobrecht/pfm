@@ -8,6 +8,7 @@ if exists('b:did_ftplugin')
   finish
 endif
 let b:did_ftplugin = 1
+setlocal comments=:# commentstring=#\ %s
 
 let s:file = expand('<sfile>:p:h:h') . '/symbols.txt'
 
