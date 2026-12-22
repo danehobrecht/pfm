@@ -10,6 +10,6 @@
 - Use American math notation and terms.
 - Extend math only where undeniably necessary.
 - Write for the average person, not programmers.
+- pfm is for mathematicians, and students of math.
 - Express everything as math writes it, even functions.
 - Type any symbol not on the keyboard by its plain name: `:name:`.
-- pfm is for people who don't program and want to make cool things with math.
