@@ -3,6 +3,7 @@ package main
 import (
 	"errors"
 	"fmt"
+	"runtime"
 	"strings"
 )
 
@@ -86,6 +87,9 @@ func (c *calc) call(n *node, args []value) (value, error) {
 	}
 	if depth > maxDepth {
 		return nil, errors.New("recursion too deep")
+	}
+	if depth/1000 > c.depth/1000 {
+		runtime.Gosched() // a browser gives little room for calls inside calls, and this starts it afresh
 	}
 	local := map[string]value{}
 	for i, p := range f.params {

@@ -1,3 +1,5 @@
+//go:build !js
+
 // Pfm reads a file of math written the way a textbook writes it
 // and prints the answers.
 package main
