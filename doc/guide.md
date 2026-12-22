@@ -2,7 +2,7 @@
 
 ## Preface
 
-pfm is a programming language whose notation is mathematics. You define a function as a book defines it. You make a decision with a definition by cases, and you repeat something with a sum, or with a function defined in terms of itself. You write √ for a square root and ∈ for "is in". If you can read a math book, you can already read most programs in pfm. This guide is about writing them.
+pfm is a programming language whose notation is mathematics. You define a function as a book defines it. You make a decision with a definition by cases, and you repeat something with a sum, or with a function defined in terms of itself. You gather numbers into a set, and say what is true of all of them. You write √ for a square root and ∈ for "is in". If you can read a math book, you can already read most programs in pfm. This guide is about writing them.
 
 The language began with a small disappointment. The task was to write a program that finds prime numbers, and the method was plain: divide, and see whether the result is a whole number. But most languages do not divide the way mathematics does. They turn the answer into a decimal, and round it to fit the computer. Before you can write down a simple idea about numbers, you have to learn what the computer does to numbers. In pfm, 1/3 is one third. The computer's side of things is kept out of the way.
 
@@ -12,13 +12,15 @@ This guide assumes that you know some math, about as much as a high school teach
 
 pfm is a small language, and it leaves a lot out. It does not solve equations, draw graphs, or keep track of units. In return, it can be described in a few pages and learned quickly.
 
-Chapter 1 is a tutorial, and you should read it at the keyboard. Chapter 2 is about numbers. Chapter 3 goes back over deciding and repeating, which are the heart of programming. Chapter 4 is about whole programs, with three longer examples. Chapter 5 describes the functions that pfm provides, and Chapter 6 the keyboard. The appendices list the formulas that come with pfm, and every symbol it reads.
+Chapter 1 is a tutorial, and you should read it at the keyboard. Chapter 2 is about numbers. Chapter 3 goes back over deciding and repeating, which are the heart of programming. Chapter 4 is about sets and logic. Chapter 5 is about whole programs, with three longer examples. Chapter 6 describes the functions that pfm provides, and Chapter 7 the keyboard. The appendices list the formulas that come with pfm, and every symbol it reads.
 
 ## Chapter 1: A Tutorial
 
 ### 1.1 Getting Started
 
-Open a terminal, type `pfm`, and press Enter. pfm prints
+The quickest way to start is the web page, [danehobrecht.github.io/pfm](https://danehobrecht.github.io/pfm), where there is nothing to install. Type in the line beside `pfm>`, under the answers, and skip to the first example below.
+
+If pfm is on your computer, open a terminal, type `pfm`, and press Enter. pfm prints
 
     Type ? for help.
     pfm>
@@ -214,11 +216,11 @@ The prompt forgets your definitions when you leave. To keep them, put them in a 
     let n ∈ ℕ
     prime(n)
 
-pfm reads a file from top to bottom, just as if you had typed the lines at the prompt.
+pfm reads a file from top to bottom, just as if you had typed the lines at the prompt. On the web page, the box marked Program takes the place of the file. Type the lines there, and press Run.
 
 The third line is new. We do not want a program that can only test 91. When a book wants to leave a value open, it says "let n be a natural number", and the reader may choose any one. `let n ∈ ℕ` says the same. ℕ is the set of natural numbers, 1, 2, 3, and so on, and the reader is whoever runs the program. When pfm comes to this line, it asks.
 
-To run the program, type `pfm` and the name of the file. Do this in the terminal, not at the prompt. We show the terminal with a `$`:
+To run the program from a file, type `pfm` and the name of the file. Do this in the terminal, not at the prompt. We show the terminal with a `$`:
 
     $ pfm prime.pfm
     n = 91
@@ -228,7 +230,7 @@ pfm printed `n = `, and we typed `91`. Run it again with another number, and it 
 
 This is the program that we set out to write in the Preface. It is four lines long, and each of them is something that you might find in a book.
 
-The menu of symbols opens at the prompt, and in the editor vim once you have set it up, as Chapter 6 shows. Other editors do not have it. There you can type the whole name of a symbol, with a colon at each end, as in `let n :in: :naturals:`. pfm reads it as the symbol.
+The menu of symbols opens at the prompt, and in the editor vim once you have set it up, as Chapter 7 shows. Other editors do not have it. There you can type the whole name of a symbol, with a colon at each end, as in `let n :in: :naturals:`. pfm reads it as the symbol.
 
 **Exercise 1-8.** What does the program do if you answer `1/2`? What if you answer `0`?
 
@@ -409,6 +411,8 @@ Comparisons can be chained, as they are in a book:
     pfm> 0 ≤ x < 10
     true
 
+The chain is true when every link is. Section 4.4 shows how to join any conditions with "and", "or", and "not".
+
 ### 3.2 Cases
 
 The cases of a definition are tried in order, and the first true one is used. You can put this to work. In the calendar, a year that divides by 4 is a leap year, except that a year that divides by 100 is not, except that a year that divides by 400 is. Put the last exception first:
@@ -545,9 +549,204 @@ A recursive function need not go one at a time. To add up the digits of n, take 
 
 **Exercise 3-9.** Write a function that writes n backward, so that 1776 becomes 6771.
 
-## Chapter 4: Programs
+## Chapter 4: Sets and Logic
 
-### 4.1 What a Function Remembers
+### 4.1 Sets
+
+A set is a collection of things. Write what is in it between braces:
+
+    pfm> let A = {3, 1, 2}
+    pfm> A
+    {1, 2, 3}
+    pfm> 2 ∈ A
+    true
+
+A set has no order, and nothing is in it twice. So pfm lists the members from least to greatest, and two sets are equal when they have the same members:
+
+    pfm> {1, 2} = {2, 1, 1}
+    true
+
+For a long set, give the start and the end, with … between them. That is `:ellipsis`, or three periods. If you give more than one number before it, they set the step:
+
+    pfm> {1, ..., 5}
+    {1, 2, 3, 4, 5}
+    pfm> {2, 4, …, 100}
+    {2, 4, 6, …, 100}
+
+pfm uses … in its answers too, when a set is long and its steps are even.
+
+The bars that give the size of a number also give the size of a set, which is how many members it has:
+
+    pfm> |{2, 4, …, 100}|
+    50
+
+The set with nothing in it is ∅, or `:emptyset`.
+
+Five sets have names in pfm:
+
+    ℙ   :primes       2, 3, 5, 7, and so on
+    ℕ   :naturals     1, 2, 3, and so on
+    ℤ   :integers     the whole numbers, with zero and the negatives
+    ℚ   :rationals    the fractions
+    ℝ   :reals        all of the numbers in pfm
+
+These are infinite, so pfm cannot list them. But it can tell what is in them. ∉, which is `:notin`, asks whether something is not:
+
+    pfm> 0.3̅ ∈ ℚ
+    true
+    pfm> √2 ∉ ℚ
+    true
+    pfm> 2¹²⁷ - 1 ∈ ℙ
+    true
+
+Some books count 0 as a natural number. pfm does not.
+
+### 4.2 Choosing the Members
+
+Often you do not want to list a set, but to say what is true of its members. A book writes this with a colon, which is read "such that". Here are the numbers n from 1 to 30 such that n is prime:
+
+    pfm> {n ∈ {1, …, 30} : n ∈ ℙ}
+    {2, 3, 5, 7, 11, 13, 17, 19, 23, 29}
+
+What follows the colon can be any condition, with functions of your own. In Section 3.5 we wrote a program that looks for one perfect number. This finds them all, up to 500:
+
+    pfm> let s(n) = Σₖ₌₁ⁿ⁻¹ (k if n/k ∈ ℤ, 0 otherwise)
+    pfm> {n ∈ {1, …, 500} : s(n) = n}
+    {6, 28, 496}
+
+If the letter and its set come after the colon, what is before it is worked out for each member:
+
+    pfm> {n² : n ∈ {1, …, 6}}
+    {1, 4, 9, 16, 25, 36}
+
+**Exercise 4-1.** How many primes are there up to 1000? Compare your line with the sum in Section 1.9.
+
+**Exercise 4-2.** Find the set of remainders when a square is divided by 4. What does it tell you about 1000003, which leaves a remainder of 3?
+
+### 4.3 Combining Sets
+
+A ∪ B is everything in A or in B, and A ∩ B is everything in both. They are `:union` and `:intersection`.
+
+    pfm> let A = {1, …, 6}
+    pfm> let B = {2, 4, …, 10}
+    pfm> A ∪ B
+    {1, 2, 3, 4, 5, 6, 8, 10}
+    pfm> A ∩ B
+    {2, 4, 6}
+
+A ⊆ B asks whether every member of A is in B. It is `:subset`, and ⊈ is `:notsubset`:
+
+    pfm> A ∩ B ⊆ A
+    true
+    pfm> ℕ ⊆ ℤ ⊆ ℚ
+    true
+
+∪ and ∩ do not mix without parentheses, since A ∪ B ∩ C might mean either of two things. pfm asks you to say which.
+
+**Exercise 4-3.** Write the set of divisors of n as a function, `D(n)`. What is the greatest member of D(12) ∩ D(18)?
+
+### 4.4 And, Or, Not
+
+Conditions can be joined into longer ones:
+
+    ¬P       :not             P is false
+    P ∧ Q    :and             both are true
+    P ∨ Q    :or              at least one is true
+    P ⇒ Q    :implies         if P is true, then so is Q
+    P ⇔ Q    :ifandonlyif     both are true, or both are false
+
+You can also type `~` for ¬. Two more signs are useful with these. d ∣ n asks whether d divides n, and d ∤ n whether it does not. They are `:divides` and `:notdivides`. So 2 ∣ n is a shorter way to say n/2 ∈ ℤ, which has served us since Section 1.3. It is not the | on your keyboard, which is for absolute value.
+
+    pfm> let n = 12
+    pfm> 2 ∣ n ∧ 3 ∣ n
+    true
+    pfm> 5 ∣ n ∨ 5 ∣ n + 1
+    false
+
+With ∧, the leap years of Section 3.2 can be said in one breath:
+
+    pfm> let leap(y) = 4 ∣ y ∧ (100 ∤ y ∨ 400 ∣ y)
+    pfm> leap(1900)
+    false
+    pfm> leap(2024)
+    true
+
+The parentheses are needed. As with sets, pfm will not guess what P ∧ Q ∨ R means.
+
+⇒ surprises most people at first. It says nothing about what happens when P is false, so then it is true:
+
+    pfm> 1 = 2 ⇒ 2 = 3
+    true
+
+pfm works from left to right, and stops when it knows the answer. So a condition may protect the one after it. Here nothing is divided by 0:
+
+    pfm> let x = 0
+    pfm> x ≠ 0 ∧ 1/x > 5
+    false
+
+### 4.5 For All, There Exists
+
+∀ says that something is true for every member of a set, and ∃ says that it is true for at least one. They are `:forall` and `:exists`. After the set, put a comma, and then what you want to say:
+
+    pfm> ∀n ∈ {1, …, 50}, 2 ∣ n² + n
+    true
+    pfm> ∃n ∈ {1, …, 50}, n² = 2n
+    true
+
+One can go inside another. This says that every even number from 4 to 100 is a sum of two primes:
+
+    pfm> let P = {n ∈ {1, …, 100} : n ∈ ℙ}
+    pfm> ∀n ∈ {4, 6, …, 100}, ∃p ∈ P, n - p ∈ P
+    true
+
+Christian Goldbach guessed in 1742 that it is true of every even number above 2. No one has proved it.
+
+pfm can only try the members one at a time, so the set must be finite. That is less than a proof. Leonhard Euler noticed that n² + n + 41 is prime for a great many n:
+
+    pfm> ∀n ∈ {1, …, 39}, n² + n + 41 ∈ ℙ
+    true
+    pfm> ∀n ∈ {1, …, 40}, n² + n + 41 ∈ ℙ
+    false
+
+Someone who stopped at 39 would have been sure, and wrong.
+
+**Exercise 4-4.** Why must n² + n + 41 fail at n = 40? You do not need pfm for this.
+
+**Exercise 4-5.** Define `prime(n)` in one line with ∀ and ∤, and without ℙ. What should it say about 1?
+
+### 4.6 Lists
+
+A list is written with parentheses. Unlike a set, it has an order, and it can hold the same thing twice:
+
+    pfm> (1, 2) = (2, 1)
+    false
+
+In Exercise 3-4 you found the prime factors of a number one at a time. `factor` gives them all, in a list:
+
+    pfm> factor(360)
+    (2, 2, 2, 3, 3, 5)
+
+A sequence is a list made by a rule. Put the rule in parentheses, and limits after it, as for a sum:
+
+    pfm> (n²)ₙ₌₁¹⁰
+    (1, 4, 9, 16, 25, 36, 49, 64, 81, 100)
+
+Type the limits as you do after a Σ: `:subn=1`, then `:power10`. The rule can be a function. These are the terms of Newton's sequence, from Section 3.4, which took a line each before:
+
+    pfm> let x(n) = 1 if n = 0, (x(n - 1) + 2/x(n - 1))/2 otherwise
+    pfm> (x(n))ₙ₌₁⁴
+    (3/2, 17/12, 577/408, 665857/470832)
+
+A list of two is a pair, and a set can hold pairs. These are the points with whole coordinates on a circle of radius 5, in the first quadrant:
+
+    pfm> {(a, √(25 - a²)) : a ∈ {n ∈ {0, …, 5} : √(25 - n²) ∈ ℤ}}
+    {(0, 5), (3, 4), (4, 3), (5, 0)}
+
+**Exercise 4-6.** Print the first 20 Fibonacci numbers in one list.
+
+## Chapter 5: Programs
+
+### 5.1 What a Function Remembers
 
 A function remembers the values that other names had when you defined it:
 
@@ -565,28 +764,9 @@ It also means that order matters. A function must come after the functions that 
 
 You may define any name again, except π, e, and symbols such as Σ, which are fixed.
 
-### 4.2 Sets and Asking
+### 5.2 Asking
 
-Five sets have names in pfm:
-
-    ℙ   :primes       2, 3, 5, 7, and so on
-    ℕ   :naturals     1, 2, 3, and so on
-    ℤ   :integers     the whole numbers, with zero and the negatives
-    ℚ   :rationals    the fractions
-    ℝ   :reals        all of the numbers in pfm
-
-∈ asks whether a number is in a set, and ∉, which is `:notin`, asks whether it is not:
-
-    pfm> 0.3̅ ∈ ℚ
-    true
-    pfm> √2 ∈ ℚ
-    false
-    pfm> 2¹²⁷ - 1 ∈ ℙ
-    true
-
-Some books count 0 as a natural number. pfm does not.
-
-After `let`, the same sign asks the person who runs the program for a value. pfm checks what they type, and asks again if it is not in the set:
+After `let`, ∈ asks the person who runs the program for a value. pfm checks what they type, and asks again if it is not in the set:
 
     pfm> let n ∈ ℕ
     n = 1/2
@@ -595,9 +775,9 @@ After `let`, the same sign asks the person who runs the program for a value. pfm
     pfm> n²
     9
 
-So choose the set with care. If a program needs a whole number, say `let n ∈ ℕ`, and the rest of the program need not worry about 1/2.
+So choose the set with care. If a program needs a whole number, say `let n ∈ ℕ`, and the rest of the program need not worry about 1/2. If it needs a month, say `let m ∈ {1, …, 12}`, and it need not worry about 13. Any set will do.
 
-### 4.3 Example: Savings
+### 5.3 Example: Savings
 
 Our first longer program, `examples/savings.pfm`, finds the interest that savings earn:
 
@@ -616,16 +796,16 @@ P is the amount saved, r is the rate for a year, and t is the number of years. `
 
 The formula is the easy part. The last line is there because of people. One will type a rate as `5%`, and another as `5`. So a rate of 1 or more is taken as a percent. A good program expects that its reader will not type exactly what its writer had in mind.
 
-**Exercise 4-1.** What does the program do with a rate of `0.5`? What should you type for half of a percent?
+**Exercise 5-1.** What does the program do with a rate of `0.5`? What should you type for half of a percent?
 
-### 4.4 Example: The Day of the Week
+### 5.4 Example: The Day of the Week
 
 On what day of the week was July 4, 1776? There is a formula for it, found by Christian Zeller in the 1880s. This is `examples/weekday.pfm`:
 
     let z(m, d, y) = (d + ⌊13(m + 1)/5⌋ + y + ⌊y/4⌋ - ⌊y/100⌋ + ⌊y/400⌋) mod 7
     let weekday(m, d, y) = z(m + 12, d, y - 1) if m < 3, z(m, d, y) otherwise
-    let m ∈ ℕ
-    let d ∈ ℕ
+    let m ∈ {1, …, 12}
+    let d ∈ {1, …, 31}
     let y ∈ ℕ
     weekday(m, d, y)
 
@@ -645,11 +825,11 @@ February is the trouble, since its length changes. Zeller avoided it by starting
 
 This is a common way to write a program: one function for the simple case, and another that turns every other case into it.
 
-**Exercise 4-2.** On what day of the week were you born?
+**Exercise 5-2.** On what day of the week were you born?
 
-**Exercise 4-3.** How many times is the 13th a Friday in a given year? Write a program that asks for the year. Use a sum.
+**Exercise 5-3.** How many times is the 13th a Friday in a given year? Write a program that asks for the year. Use a sum.
 
-### 4.5 Example: Counting the Primes
+### 5.5 Example: Counting the Primes
 
 How many primes are there up to n? There is no simple formula. But Gauss noticed, at about fifteen, that the count is not far from n/ln n. The program `examples/primes.pfm` prints both, so that we can compare them:
 
@@ -660,7 +840,7 @@ How many primes are there up to n? There is no simple formula. But Gauss noticed
 
 ℙ is the set of primes. pfm knows it already, so we use it here in place of the `prime` that we wrote in Chapter 1.
 
-The first line does the work. For each k from 1 to n, it adds 1 if k is prime and 0 if it is not, and the sum is the count. This is the usual way to count things with a Σ.
+The first line does the work. For each k from 1 to n, it adds 1 if k is prime and 0 if it is not, and the sum is the count. This is the usual way to count things with a Σ. The size of a set, |{k ∈ {1, …, n} : k ∈ ℙ}|, is the same number, and is easier to read. But pfm has to keep a set, and a sum it can add up and forget. So a set can have at most 100000 members, and the sum goes further.
 
     $ pfm examples/primes.pfm
     n = 1000
@@ -671,11 +851,11 @@ The last line of the program has two cases because ln 1 is 0, and pfm will not d
 
 There is a limit on the size of n. pfm gives up on a line that takes more than a million steps, so n must be less than 1000000.
 
-**Exercise 4-4.** For n = 100000, by what percent does n/ln n miss the count?
+**Exercise 5-4.** For n = 100000, by what percent does n/ln n miss the count?
 
-**Exercise 4-5.** Twin primes are primes that are 2 apart, such as 11 and 13. Count the pairs below 1000.
+**Exercise 5-5.** Twin primes are primes that are 2 apart, such as 11 and 13. Count the pairs below 1000.
 
-### 4.6 Ways to Run pfm
+### 5.6 Ways to Run pfm
 
 These are typed in the terminal:
 
@@ -686,7 +866,7 @@ These are typed in the terminal:
 
 `-i` is the one to use while you are writing a program. The program's functions are still there when the prompt appears, so you can try them one at a time.
 
-### 4.7 When Something Is Wrong
+### 5.7 When Something Is Wrong
 
 When pfm cannot read a line, it says why, and if it can, what to type instead:
 
@@ -697,9 +877,9 @@ When pfm cannot read a line, it says why, and if it can, what to type instead:
 
 Nothing is lost. Press the up arrow, fix the line, and press Enter. In a program, pfm stops at the line with the mistake, and prints the line and its number.
 
-## Chapter 5: Functions That pfm Provides
+## Chapter 6: Functions That pfm Provides
 
-### 5.1 Whole Numbers and Sizes
+### 6.1 Whole Numbers and Sizes
 
 The bars of |x| give the absolute value. ⌊x⌋ rounds down to a whole number. ⌈x⌉, typed `:leftceiling` and `:rightceiling`, rounds up:
 
@@ -710,7 +890,7 @@ The bars of |x| give the absolute value. ⌊x⌋ rounds down to a whole number. 
     pfm> ⌈17/5⌉
     4
 
-`max` and `min` pick the largest and the smallest of their values. `gcd` is the greatest common divisor, and `lcm` is the least common multiple:
+`max` and `min` pick the largest and the smallest of their values. `gcd` is the greatest common divisor, and `lcm` is the least common multiple. (`factor`, for the primes that make up a number, is in Section 4.6.) For example:
 
     pfm> max(3, √10)
     √10 ≈ 3.16227766
@@ -734,7 +914,7 @@ The bars of |x| give the absolute value. ⌊x⌋ rounds down to a whole number. 
 
 When pfm provides a function, use it. But it is worth knowing how you would write it.
 
-### 5.2 Angles
+### 6.2 Angles
 
 `sin`, `cos`, `tan`, `sec`, `csc`, and `cot` are built in. An angle is in radians unless you write °, which is `:degree`.
 
@@ -759,7 +939,7 @@ Note that sin⁻¹ is the inverse of the sine, not 1/sin.
 
 A function with a single simple value needs no parentheses, so `sin x` is fine. Otherwise use them.
 
-### 5.3 Logarithms
+### 6.3 Logarithms
 
 `log` is base 10. For another base, write it below the line. `ln` is base e:
 
@@ -770,11 +950,11 @@ A function with a single simple value needs no parentheses, so `sin x` is fine. 
     pfm> ln(e²)
     2
 
-**Exercise 5-1.** Money at 5% a year doubles in ln 2/ln 1.05 years. Check that with a function that searches for the year.
+**Exercise 6-1.** Money at 5% a year doubles in ln 2/ln 1.05 years. Check that with a function that searches for the year.
 
-## Chapter 6: The Keyboard
+## Chapter 7: The Keyboard
 
-### 6.1 The Menu
+### 7.1 The Menu
 
 If a symbol is on your keyboard, type it. If it is not, type a colon and the start of its name. A menu opens, and narrows as you type.
 
@@ -784,15 +964,15 @@ If a symbol is on your keyboard, type it. If it is not, type a colon and the sta
 
 You do not have to know pfm's name for a symbol, because most have several. `:times`, `:multiply`, and `:multiplication` all find ×. Appendix B lists them.
 
-### 6.2 Raised and Lowered Text
+### 7.2 Raised and Lowered Text
 
 `:power` raises what you type right after it. `:power10` gives ¹⁰, and `:powern-1` gives ⁿ⁻¹. The menu shows the result as you type, and Enter takes it.
 
-`:sub` lowers what you type in the same way. After a Σ, `:subi=0` gives ᵢ₌₀. After `log`, `:sub2` gives the base in log₂.
+`:sub` lowers what you type in the same way. After a Σ, a Π, or a sequence, `:subi=0` gives ᵢ₌₀. After `log`, `:sub2` gives the base in log₂.
 
 In the menu these two end in `…`, to show that they need a value. If you choose one from the menu before you have typed its whole name, type the value next.
 
-### 6.3 Whole Names
+### 7.3 Whole Names
 
 Where there is no menu, such as in most editors, type the whole name of a symbol with a colon at each end. pfm reads it as the symbol:
 
@@ -801,7 +981,7 @@ Where there is no menu, such as in most editors, type the whole name of a symbol
 
 This makes a formula long and hard to read, so use the menu where you can.
 
-### 6.4 Other Keys
+### 7.4 Other Keys
 
     up, down          earlier and later lines
     left, right       move along the line; with Option or Ctrl, by a word
@@ -812,7 +992,7 @@ This makes a formula long and hard to read, so use the menu where you can.
     Ctrl-C            drop the line
     Ctrl-D            leave; so does typing exit
 
-### 6.5 vim
+### 7.5 vim
 
 If you use the vim editor, it can open the same menu in any file whose name ends in `.pfm`. Add this line to your `.vimrc`, with the path to pfm's folder:
 
@@ -930,6 +1110,23 @@ Type a colon and any of these names. The menu needs only the start of one, such 
     ℤ   integers, integer
     ℚ   rationals, rational, rationalnumbers
     ℝ   reals, real, realnumbers
+    {   leftbrace, openbrace
+    }   rightbrace, closebrace
+    …   ellipsis, andsoon, dots
+    ∪   union
+    ∩   intersection, intersect
+    ⊆   subset, issubsetof, subsetof
+    ⊈   notsubset, isnotsubsetof, notsubsetof
+    ∅   emptyset, empty, nothing
+    ∣   divides, divisorof, isdivisorof
+    ∤   notdivides, doesnotdivide, notdivisorof
+    ¬   not, itisnottruethat, negation
+    ∧   and, conjunction
+    ∨   or, disjunction
+    ⇒   implies, ifthen, onlyif
+    ⇔   ifandonlyif, equivalent, iff
+    ∀   forall, all, every, foreach, forevery
+    ∃   exists, some, thereexists, thereis
     ½   half, ahalf, onehalf
     ⅓   third, onethird
     ⅔   twothirds

@@ -115,7 +115,7 @@ var answerCases = []testCase{
 	{"let Σ = 5", "", "line 1: Σ is built in"},
 	{"let Π(x) = 5", "", "line 1: Π is built in"},
 	{"let ℕ = 5", "", "line 1: ℕ is built in"},
-	{":subk=1:", "", "line 1: ₖ belongs in the limits of Σ or Π, like Σₖ₌₁ⁿ k"},
+	{":subk=1:", "", "line 1: ₖ belongs in the limits of Σ, Π, or a sequence, like Σₖ₌₁ⁿ k"},
 	{":subq=1:", "", "line 1: :subq=1: is not a known symbol; write limits like :subk=1:"},
 	{"let n ∈ ℕ", "", "line 1: n needs a value; run it from a file"},
 	{"exit", "", "line 1: exit works alone at the pfm> prompt"},
@@ -187,7 +187,7 @@ var answerCases = []testCase{
 	{"let f(x) = 1 otherwise", "", "line 1: otherwise needs a case before it, like 1 if x > 0, 0 otherwise"},
 	{"let g(x) = max(1 if x > 0, 2)", "", "line 1: put cases in their own parentheses, like max((1 if x > 0, 0 otherwise))"},
 	{"let g(x) = max((1 if x > 0, 0 otherwise), 2)\ng(5)", "2\n", ""},
-	{"(1, 2)", "", "line 1: put commas only between cases, or between the values of a function"},
+	{"1, 2", "", "line 1: put commas only between cases, or between values inside ( ) or { }"},
 	{"if x", "", "line 1: if needs a value before it, like x if x ≥ 0"},
 	{"otherwise", "", "line 1: otherwise needs a value before it, like 0 otherwise"},
 
@@ -203,6 +203,8 @@ var answerCases = []testCase{
 	{"(2)(3)", "6\n", ""},
 	{"let a = 1\nab", "", "line 2: ab is not a function pfm knows, and b is not defined"},
 	{"x₁", "", "line 1: small numbers below a name are only for log, like log₂ 8; x is not log"},
-	{"let C = 5\nC(5, 2)", "", "line 2: put commas only between cases, or between the values of a function"},
+	{"let C = 5\nC(5, 2)", "", "line 2: cannot multiply (5, 2)"},
 	{"let fahrenheit(c) = 0\nfahrenheit(37)", "0\n", ""},
+	{"let x = 0\nlet x(n) = 1 if n = 0, 2x(n - 1) otherwise\nx(3)", "8\n", ""},
+	{"let x = 5\nlet f(x) = x + 1\nf(1)\nx", "2\n5\n", ""},
 }

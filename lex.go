@@ -25,7 +25,7 @@ type token struct {
 	num  *big.Rat
 	up   string   // for tSup, the exponent written plainly: ⁿ⁻¹ is n-1
 	exp  *big.Int // for tSup, the exponent when it is a whole number
-	sub  string   // for tName, digits written below, as in log₂
+	sub  string   // for tName, what is written below, as in log₂; for Σ, Π, and ), a limit such as n=1
 	held bool     // for tNum, written right after a letter, as in f1
 }
 
@@ -34,16 +34,18 @@ var reserved = map[string]bool{
 	"of": true, "mod": true,
 }
 
-// same maps each keyboard spelling of an operator to the one symbol used inside pfm.
-var same = map[rune]string{'*': "×", '/': "÷", '−': "-"}
+// same maps each other spelling of an operator to the one symbol used inside pfm.
+var same = map[rune]string{'*': "×", '/': "÷", '−': "-", '~': "¬", '∼': "¬"}
 
 const (
-	ops  = "+-×÷=≠<>≤≥()%:≈√∛∜∈∉|⌊⌋⌈⌉!°," + sets
+	ops  = "+-×÷=≠<>≤≥()%:≈√∛∜∈∉|⌊⌋⌈⌉!°,¬∧∨⇒⇔∀∃∣∤{}…∅∪∩⊆⊈" + sets
 	sets = "ℕℤℚℝℙ"
 )
 
 // habits are keyboard spellings that are not math. Each points to the symbol to use.
 var habits = []struct{ s, msg string }{
+	{"<=>", "<=> is not a symbol; use ⇔ or :ifandonlyif:"},
+	{"=>", "=> is not a symbol; use ⇒ or :implies:"},
 	{"<=", "<= is not a symbol; use ≤ or :lessequal:"},
 	{">=", ">= is not a symbol; use ≥ or :greaterequal:"},
 	{"!=", "!= is not a symbol; use ≠ or :notequal:"},
@@ -93,7 +95,7 @@ func scan(rs []rune, i int, last token) (token, int, error) {
 		return t, j, nil
 	case raise[r] != 0:
 		return raised(rs, i)
-	case r == 'Σ' || r == 'Π':
+	case r == 'Σ' || r == 'Π' || r == ')':
 		j := past(rs, i+1, isLower)
 		return token{kind: tOp, text: string(r), sub: plain(rs[i+1:j], lower)}, j, nil
 	case r == '!' && i > 0 && !isBlank(rs[i-1]) && endsValue(last):
@@ -136,11 +138,13 @@ func operator(rs []rune, i int) (token, int, error) {
 	}
 	switch {
 	case isLower(r) && !isSub(r):
-		return token{}, i, fmt.Errorf("%c belongs in the limits of Σ or Π, like Σₖ₌₁ⁿ k", r)
+		return token{}, i, fmt.Errorf("%c belongs in the limits of Σ, Π, or a sequence, like Σₖ₌₁ⁿ k", r)
 	case r == bar:
 		return token{}, i, errors.New("a repeat bar goes over the last digits after the point, like 0.16̅")
 	case r == ',' && i > 0 && isDigit(rs[i-1]) && past(rs[i+1:], 0, isDigit) == 3:
 		return token{}, i, errors.New("write numbers without commas, like 1000; between values, put a space after the comma")
+	case strings.HasPrefix(string(rs[i:]), "..."):
+		return token{kind: tOp, text: "…"}, i + 3, nil
 	case r == '?':
 		return token{}, i, errors.New("? works alone at the pfm> prompt, for help")
 	}

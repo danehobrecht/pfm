@@ -23,8 +23,14 @@ func (c *calc) eval(n *node) (value, error) {
 		return n.val, nil
 	case "name":
 		return c.lookup(n.name)
-	case "Σ", "Π":
+	case "Σ", "Π", "sequence":
 		return c.series(n)
+	case "¬", "∧", "∨", "⇒", "⇔":
+		return c.logic(n)
+	case "∀", "∃":
+		return c.quantify(n)
+	case "filter", "image":
+		return c.build(n)
 	case "cases":
 		return c.cases(n)
 	case "chain":
@@ -38,12 +44,20 @@ func (c *calc) eval(n *node) (value, error) {
 		}
 		vs[i] = v
 	}
-	switch {
-	case n.op == "call":
+	switch n.op {
+	case "call":
 		return c.call(n, vs)
-	case n.op == "ratio":
+	case "ratio":
 		return makeRatio(vs)
-	case len(vs) == 1:
+	case "…":
+		return c.span(vs)
+	case "set", "list":
+		if err := c.step(bulk(list(vs))); err != nil || n.op == "list" {
+			return list(vs), err
+		}
+		return newSet(vs)
+	}
+	if len(vs) == 1 {
 		return c.one(n, vs[0])
 	}
 	return c.two(n.op, vs[0], vs[1])
@@ -78,7 +92,7 @@ func (c *calc) chain(n *node) (value, error) {
 		if err != nil {
 			return nil, err
 		}
-		ok, err := compare(op, a, b)
+		ok, err := c.compare(op, a, b)
 		if err != nil || !ok.(bool) {
 			return ok, err
 		}
@@ -102,8 +116,6 @@ func (c *calc) one(n *node, a value) (value, error) {
 		return whole(n.op, a)
 	case "root":
 		return c.root(a, n.k)
-	case "∈", "∉":
-		return member(n.op, a, n.name)
 	}
 	if !isNumber(a) { // the operation left is %
 		return nil, fmt.Errorf("cannot take a percent of %s", format(a))
@@ -119,47 +131,89 @@ func (c *calc) two(op string, a, b value) (value, error) {
 	case op == "mod":
 		return c.mod(a, b)
 	case isRelop(op):
-		return compare(op, a, b)
+		return c.compare(op, a, b)
+	case op == "∪" || op == "∩":
+		return c.join(op, a, b)
 	}
 	return c.arith(op, a, b)
 }
 
-// series adds or multiplies the body of Σ or Π, once for each whole number from its lower limit to its upper.
-// With nothing to add, a sum is 0; with nothing to multiply, a product is 1.
+// series adds the body of Σ, or multiplies the body of Π, once for each whole number between its limits.
+// With nothing to add, a sum is 0; with nothing to multiply, a product is 1. A sequence is a list instead.
 func (c *calc) series(n *node) (value, error) {
-	var lim [2]*big.Int
-	for i := range lim {
-		v, err := c.eval(n.kids[i])
-		if err != nil {
-			return nil, err
-		}
-		x, ok := v.(*big.Rat)
-		if !ok || !x.IsInt() {
-			return nil, fmt.Errorf("the limits of %s are whole numbers, not %s", n.op, format(v))
-		}
-		lim[i] = x.Num()
-	}
-	op, total := "+", value(new(big.Rat))
+	vs, total := list{}, value(new(big.Rat))
 	if n.op == "Π" {
-		op, total = "×", big.NewRat(1, 1)
+		total = big.NewRat(1, 1)
 	}
-	local := map[string]value{}
-	maps.Copy(local, c.local)
-	inner := &calc{env: c.env, local: local, depth: c.depth, steps: c.steps}
-	for k := new(big.Int).Set(lim[0]); k.Cmp(lim[1]) <= 0; k.Add(k, big.NewInt(1)) {
-		if *c.steps++; *c.steps > maxSteps {
-			return nil, errors.New("too many steps")
+	err := c.count(n, func(v value) (err error) {
+		switch n.op {
+		case "Σ":
+			total, err = c.arith("+", total, v)
+		case "Π":
+			total, err = c.arith("×", total, v)
+		default:
+			vs = append(vs, v)
 		}
-		local[n.name] = new(big.Rat).SetInt(k)
-		v, err := inner.eval(n.kids[2])
-		if err != nil {
-			return nil, err
-		}
-		if total, err = c.arith(op, total, v); err != nil {
-			return nil, err
-		}
+		return err
+	})
+	if err != nil {
+		return nil, err
+	}
+	if n.op == "sequence" {
+		return newList(vs)
 	}
 	return total, nil
+}
+
+// count works out the body of n for each whole number from its lower limit to its upper, and gives each value to do.
+func (c *calc) count(n *node, do func(v value) error) error {
+	lo, err := c.limit(n, 0)
+	if err != nil {
+		return err
+	}
+	hi, err := c.limit(n, 1)
+	if err != nil {
+		return err
+	}
+	inner := c.scope()
+	for k := new(big.Int).Set(lo); k.Cmp(hi) <= 0; k.Add(k, big.NewInt(1)) {
+		inner.local[n.name] = new(big.Rat).SetInt(k)
+		v, err := inner.eval(n.kids[2])
+		if err != nil {
+			return err
+		}
+		if err := c.step(1 + bulk(v)); err != nil {
+			return err
+		}
+		if err := do(v); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// limit works out the lower limit of n, for side 0, or the upper, for 1.
+func (c *calc) limit(n *node, side int) (*big.Int, error) {
+	v, err := c.eval(n.kids[side])
+	if err != nil {
+		return nil, err
+	}
+	x, ok := v.(*big.Rat)
+	if !ok || !x.IsInt() {
+		of := n.op
+		if of == "sequence" {
+			of = "a sequence"
+		}
+		return nil, fmt.Errorf("the limits of %s are whole numbers, not %s", of, format(v))
+	}
+	return x.Num(), nil
+}
+
+// scope returns a calc like c, in which a letter can be given a value.
+func (c *calc) scope() *calc {
+	local := map[string]value{}
+	maps.Copy(local, c.local)
+	return &calc{env: c.env, local: local, depth: c.depth, steps: c.steps}
 }
 
 // mod returns the remainder a - b⌊a/b⌋, so (-7) mod 3 is 2.

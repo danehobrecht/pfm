@@ -119,11 +119,7 @@ func (p *parser) let() error {
 		return fmt.Errorf("a variable is one letter, as in math, so %s cannot be one", t.text)
 	case p.isOp("∈"):
 		p.next()
-		if s := p.next(); !isSet(s.text) || p.peek().kind != tEnd {
-			return fmt.Errorf("a given needs a set, like let %s ∈ ℕ", t.text)
-		} else {
-			return p.given(t.text, s.text)
-		}
+		return p.given(t.text)
 	case !p.isOp("="):
 		return fmt.Errorf("let needs =, like let %s = 4", t.text)
 	}
@@ -187,8 +183,20 @@ type asker struct {
 	out io.Writer
 }
 
-// given asks for the value of name, which must be in set.
-func (p *parser) given(name, set string) error {
+// given reads the set in let n ∈ ℕ, and asks for the value of name, which must be in it.
+func (p *parser) given(name string) error {
+	if p.peek().kind == tEnd {
+		return fmt.Errorf("a given needs a set, like let %s ∈ ℕ", name)
+	}
+	from, err := p.value()
+	if err != nil {
+		return err
+	}
+	if s, err := finite(from); err == nil && len(s) == 0 {
+		return fmt.Errorf("%s has nothing to choose", format(from))
+	} else if _, ok := from.(numbers); !ok && err != nil {
+		return err
+	}
 	a := p.env.ask
 	if a == nil {
 		return fmt.Errorf("%s needs a value; run it from a file", name)
@@ -198,7 +206,7 @@ func (p *parser) given(name, set string) error {
 		if !ok {
 			return fmt.Errorf("no value was given for %s", name)
 		}
-		v, err := p.reply(strings.TrimFunc(line, isBlank), name, set)
+		v, err := p.reply(strings.TrimFunc(line, isBlank), name, from)
 		if err == nil {
 			p.env.names[name] = v
 			delete(p.env.funcs, name)
@@ -211,8 +219,8 @@ func (p *parser) given(name, set string) error {
 	}
 }
 
-// reply returns the value typed for name, if it is in set.
-func (p *parser) reply(line, name, set string) (value, error) {
+// reply returns the value typed for name, if it is in the set from.
+func (p *parser) reply(line, name string, from value) (value, error) {
 	if line == "" {
 		return nil, fmt.Errorf("%s needs a value, like 4", name)
 	}
@@ -220,12 +228,12 @@ func (p *parser) reply(line, name, set string) (value, error) {
 	if err != nil {
 		return nil, err
 	}
-	in, err := member("∈", v, set)
+	in, err := member(v, from)
 	if err != nil {
 		return nil, err
 	}
-	if in != true {
-		return nil, fmt.Errorf("%s is not in %s", format(v), set)
+	if !in {
+		return nil, fmt.Errorf("%s is not in %s", format(v), format(from))
 	}
 	return v, nil
 }

@@ -22,19 +22,20 @@ func newBuiltins() map[string]*builtin {
 		return &builtin{name: name, n: 2, do: func(c *calc, a []value) (value, error) { return f(a[0], a[1]) }}
 	}
 	b := map[string]*builtin{
-		"sin": one("sin", sinOf),
-		"cos": one("cos", cosOf),
-		"tan": one("tan", quotient("tan", sinOf, cosOf)),
-		"sec": one("sec", quotient("sec", unit, cosOf)),
-		"csc": one("csc", quotient("csc", unit, sinOf)),
-		"cot": one("cot", quotient("cot", cosOf, sinOf)),
-		"ln":  one("ln", lnOf),
-		"log": one("log", func(c *calc, v value) (value, error) { return logOf(big.NewRat(10, 1), v) }),
-		"gcd": two("gcd", gcdOf),
-		"lcm": two("lcm", lcmOf),
-		"max": two("max", func(a, b value) (value, error) { return pick(a, b, 1) }),
-		"min": two("min", func(a, b value) (value, error) { return pick(a, b, -1) }),
-		"C":   two("C", choose),
+		"sin":    one("sin", sinOf),
+		"cos":    one("cos", cosOf),
+		"tan":    one("tan", quotient("tan", sinOf, cosOf)),
+		"sec":    one("sec", quotient("sec", unit, cosOf)),
+		"csc":    one("csc", quotient("csc", unit, sinOf)),
+		"cot":    one("cot", quotient("cot", cosOf, sinOf)),
+		"ln":     one("ln", lnOf),
+		"log":    one("log", func(c *calc, v value) (value, error) { return logOf(big.NewRat(10, 1), v) }),
+		"factor": one("factor", factorOf),
+		"gcd":    two("gcd", gcdOf),
+		"lcm":    two("lcm", lcmOf),
+		"max":    two("max", func(a, b value) (value, error) { return pick(a, b, 1) }),
+		"min":    two("min", func(a, b value) (value, error) { return pick(a, b, -1) }),
+		"C":      two("C", choose),
 	}
 	b["sin"].inv = one("sin⁻¹", asinOf)
 	b["cos"].inv = one("cos⁻¹", acosOf)

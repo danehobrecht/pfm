@@ -30,6 +30,10 @@ func format(v value) string {
 		return "≈ " + v.known()
 	case bool:
 		return strconv.FormatBool(v)
+	case set:
+		return v.String()
+	case list:
+		return "(" + commas(v) + ")"
 	}
 	return fmt.Sprint(v)
 }

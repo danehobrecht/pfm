@@ -3,17 +3,39 @@ package main
 import (
 	"fmt"
 	"math/big"
+	"slices"
+	"strings"
 )
 
-func member(op string, v value, set string) (value, error) {
+// member reports whether v is in the set s.
+func member(v, s value) (bool, error) {
+	if s, ok := s.(numbers); ok {
+		return isIn(v, string(s))
+	}
+	xs, err := finite(s)
+	if err != nil {
+		return false, err
+	}
+	_, in := slices.BinarySearchFunc(xs, v, func(x, v value) int {
+		n, e := order(x, v)
+		if e != nil {
+			err = e
+		}
+		return n
+	})
+	return in, err
+}
+
+// isIn reports whether v is in ℕ, ℤ, ℚ, ℝ, or ℙ.
+func isIn(v value, set string) (bool, error) {
 	if !isNumber(v) {
-		return nil, fmt.Errorf("%s is not a number", format(v))
+		return false, fmt.Errorf("%s is not a number", format(v))
 	}
 	t, ok := v.(*trans)
 	if (isApprox(v) || ok && t.pi != 0 && t.e != 0) && set != "ℝ" {
 		// A number known to lie between two whole numbers is in none of ℤ, ℕ, and ℙ.
 		if _, err := whole("floor", v); set == "ℚ" || err != nil || decimal(v).IsInt() {
-			return nil, fmt.Errorf("cannot tell whether %s is in %s", format(v), set)
+			return false, fmt.Errorf("cannot tell whether %s is in %s", format(v), set)
 		}
 	}
 	x, rational := v.(*big.Rat)
@@ -29,26 +51,36 @@ func member(op string, v value, set string) (value, error) {
 		in = rational && x.IsInt() && x.Sign() > 0
 	case "ℙ":
 		if rational && x.IsInt() && x.Num().BitLen() > 10000 {
-			return nil, errTooLarge
+			return false, errTooLarge
 		}
 		// Exact below 2⁶⁴; above, no number is known to fool this test.
 		in = rational && x.IsInt() && x.Num().ProbablyPrime(20)
 	}
-	return in == (op == "∈"), nil
+	return in, nil
+}
+
+// compare works out a = b, a ∈ b, and the rest. A large set on the left takes many steps.
+func (c *calc) compare(op string, a, b value) (value, error) {
+	if err := c.step(bulk(a)); err != nil {
+		return nil, err
+	}
+	return compare(op, a, b)
 }
 
 func compare(op string, a, b value) (value, error) {
 	var c int
 	switch {
+	case strings.Contains("∈∉⊆⊈∣∤", op):
+		return relate(op, a, b)
 	case isNumber(a) && isNumber(b):
 		var err error
 		if c, err = cmpReal(a, b); err != nil {
 			return nil, err
 		}
 	case (op == "=" || op == "≠") && !isNumber(a) && fmt.Sprintf("%T", a) == fmt.Sprintf("%T", b):
-		// Two bools, or two ratios in lowest terms.
-		if format(a) != format(b) {
-			c = 1
+		var err error
+		if c, err = order(a, b); err != nil {
+			return nil, err
 		}
 	default:
 		return nil, fmt.Errorf("cannot compare %s and %s", format(a), format(b))
@@ -66,6 +98,24 @@ func compare(op string, a, b value) (value, error) {
 		return c <= 0, nil
 	}
 	return c >= 0, nil
+}
+
+// relate works out a ∈ b, a ⊆ b, or a ∣ b, or that it is not so.
+func relate(op string, a, b value) (value, error) {
+	var is bool
+	var err error
+	switch op {
+	case "∈", "∉":
+		is, err = member(a, b)
+	case "⊆", "⊈":
+		is, err = subset(a, b)
+	default:
+		is, err = divides(a, b)
+	}
+	if err != nil {
+		return nil, err
+	}
+	return is == strings.Contains("∈⊆∣", op), nil
 }
 
 // cmpReal compares two numbers, either of which may be a surd,

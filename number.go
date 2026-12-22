@@ -6,7 +6,8 @@ import (
 	"math/big"
 )
 
-// A value is a number (a *big.Rat, a *surd, a *trans, or an *approx), a bool, or a ratio.
+// A value is a number (a *big.Rat, a *surd, a *trans, or an *approx), a bool, a ratio,
+// a set, a list, or a numbers, which is an infinite set such as ℕ.
 type value any
 
 // A surd is c × ᵏ√r, a real number that is not rational:

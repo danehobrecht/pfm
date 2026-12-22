@@ -14,7 +14,7 @@ import (
 // line of the error. TestErrorShowsLine checks the rest.
 type testCase struct{ in, out, err string }
 
-var cases = slices.Concat(numberCases, answerCases, libraryCases)
+var cases = slices.Concat(numberCases, answerCases, libraryCases, logicCases)
 
 func TestRun(t *testing.T) {
 	for _, c := range cases {
@@ -44,6 +44,9 @@ func TestReadBack(t *testing.T) {
 	var ins []string
 	for _, c := range cases {
 		for _, line := range strings.Split(strings.TrimSpace(c.out), "\n") {
+			if strings.Contains(line, ", ≈") {
+				continue // a set or list with an approximation in it
+			}
 			if x, _, _ := strings.Cut(line, " ≈ "); x != "" && !strings.HasPrefix(x, "≈") {
 				x, _, _ = strings.Cut(x, " = ")
 				ins = append(ins, x)
@@ -147,7 +150,7 @@ func TestSimple(t *testing.T) {
 				for set, want := range map[string]bool{
 					"ℝ": true, "ℤ": whole, "ℕ": whole && n > 0, "ℙ": whole && (n == 2 || n == 3 || n == 5 || n == 7),
 				} {
-					got, err := member("∈", v, set)
+					got, err := member(v, numbers(set))
 					check(in+" ∈ "+set, got, err, want, whole && isApprox(v))
 				}
 			}

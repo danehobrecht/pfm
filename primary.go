@@ -6,7 +6,6 @@ import (
 	"math/big"
 	"slices"
 	"strings"
-	"unicode/utf8"
 )
 
 func (p *parser) primary() (*node, error) {
@@ -24,18 +23,28 @@ func (p *parser) primary() (*node, error) {
 		return p.letters(t)
 	case t.kind == tWord && (t.text == "true" || t.text == "false"):
 		return &node{op: "bool", val: t.text == "true"}, nil
-	case t.kind == tOp && t.text == "(":
-		return p.inside(p.cases, "(", ")", 0)
-	case t.kind == tOp && t.text == "|":
+	case t.kind != tOp:
+		return nil, p.wantValue(t)
+	case isSet(t.text):
+		return &node{op: "num", val: numbers(t.text)}, nil
+	}
+	switch t.text {
+	case "(":
+		return p.parens()
+	case "{":
+		return p.inside(p.members, "{", "}", 0)
+	case "∅":
+		return &node{op: "set"}, nil
+	case "|":
 		n, err := p.inside(p.expr, "|", "|", p.abs+1)
 		return &node{op: "abs", kids: []*node{n}}, err
-	case t.kind == tOp && t.text == "⌊":
+	case "⌊":
 		n, err := p.inside(p.expr, "⌊", "⌋", 0)
 		return &node{op: "floor", kids: []*node{n}}, err
-	case t.kind == tOp && t.text == "⌈":
+	case "⌈":
 		n, err := p.inside(p.expr, "⌈", "⌉", 0)
 		return &node{op: "ceil", kids: []*node{n}}, err
-	case t.kind == tOp && (t.text == "Σ" || t.text == "Π"):
+	case "Σ", "Π":
 		return p.series(t)
 	}
 	return nil, p.wantValue(t)
@@ -45,26 +54,16 @@ func (p *parser) primary() (*node, error) {
 // It takes what follows up to the next + or -: Σₖ₌₀ⁿ 1/k! sums 1/k!, and Σₖ₌₁ⁿ k² + 1 is (Σₖ₌₁ⁿ k²) + 1.
 func (p *parser) series(t token) (*node, error) {
 	bad := fmt.Errorf("%s needs limits, like %sₖ₌₁ⁿ k", t.text, t.text)
-	k, from, ok := strings.Cut(t.sub, "=")
-	if !ok || utf8.RuneCountInString(k) != 1 || !isName([]rune(k)[0]) || p.peek().kind != tSup {
-		return nil, bad
-	}
-	lo, err := p.reread(from)
+	k, lo, err := p.start(t.sub, bad)
 	if err != nil {
 		return nil, err
 	}
-	hi, err := p.reread(p.next().up)
+	hi, err := p.stop(bad)
 	if err != nil {
 		return nil, err
 	}
-	outer := p.params
-	p.params = append(slices.Clip(outer), k)
-	body, err := p.term()
-	p.params = outer
-	if err != nil {
-		return nil, err
-	}
-	return &node{op: t.text, name: k, kids: []*node{lo, hi, body}}, nil
+	body, err := p.with([]string{k}, p.term)
+	return &node{op: t.text, name: k, kids: []*node{lo, hi, body}}, err
 }
 
 // inside reads what is between brackets, such as ( and ), after the opening one.
@@ -79,6 +78,8 @@ func (p *parser) inside(read func() (*node, error), open, close string, abs int)
 	case p.isOp(close):
 		p.next()
 		return n, nil
+	case p.peek().kind == tEnd && open == "|":
+		return nil, errBar
 	case p.peek().kind == tEnd:
 		return nil, fmt.Errorf("%s has no matching %s", open, close)
 	}
@@ -90,7 +91,7 @@ func (p *parser) letters(t token) (*node, error) {
 	if t.sub != "" && t.text != "log" {
 		return nil, subscript(t)
 	}
-	if v, ok := p.env.names[t.text]; ok && !slices.Contains(p.params, t.text) {
+	if v, ok := p.env.names[t.text]; ok && p.isVar(t.text) && !slices.Contains(p.params, t.text) {
 		return &node{op: "num", val: v}, nil // a definition keeps the value the name had when it was written
 	}
 	if p.isVar(t.text) {
@@ -106,7 +107,7 @@ func (p *parser) letters(t token) (*node, error) {
 	for i, r := range rs {
 		s := string(r)
 		if !p.isVar(s) && !(i == len(rs)-1 && p.function(s) != nil) {
-			return nil, fmt.Errorf("%s is not a function pfm knows, and %s is not defined", t.text, s)
+			return nil, unread(t.text, s)
 		}
 	}
 	// Split the letters, so 4ac is 4 × a × c.
@@ -117,6 +118,14 @@ func (p *parser) letters(t token) (*node, error) {
 	p.toks = slices.Concat(p.toks[:p.pos-1], split, p.toks[p.pos:])
 	p.pos--
 	return p.primary()
+}
+
+// unread explains a run of letters that pfm cannot read, since the letter s is not defined.
+func unread(word, s string) error {
+	if sym, ok := shortcodes[word]; ok {
+		return fmt.Errorf("%s is not a word pfm reads; type :%s: for %s", word, word, sym)
+	}
+	return fmt.Errorf("%s is not a function pfm knows, and %s is not defined", word, s)
 }
 
 // undefined explains a letter that is not defined.
@@ -159,7 +168,7 @@ func (p *parser) call(t token, f callable) (*node, error) {
 		f, name = logBase, t.text+subText(t.sub)
 	}
 	want := f.arity() - len(args)
-	given, err := p.args(name, want)
+	given, err := p.args(name, f, want)
 	if err != nil {
 		return nil, err
 	}
@@ -183,13 +192,13 @@ func inverse(name string, f callable) (*builtin, error) {
 
 // args reads the values given to a function that wants this many:
 // a list in parentheses, or a single value without them, as in sin x.
-func (p *parser) args(name string, want int) ([]*node, error) {
+func (p *parser) args(name string, f callable, want int) ([]*node, error) {
 	switch {
 	case p.isOp("("):
 		p.next()
 		return p.list(name)
 	case want != 1:
-		return nil, fmt.Errorf("%s needs %d values, like %s(a, b)", name, want, name)
+		return nil, fmt.Errorf("%s needs %d values, like %s", name, want, sample(name, f))
 	case !p.startsValue() && p.peek().kind != tNum:
 		return nil, fmt.Errorf("%s needs a value, like %s(x)", name, name)
 	}
@@ -197,11 +206,20 @@ func (p *parser) args(name string, want int) ([]*node, error) {
 	return []*node{a}, err
 }
 
+// sample writes a call of f with the letters from its definition: interest(P, r, t).
+func sample(name string, f callable) string {
+	letters := []string{"a", "b"} // no builtin takes more
+	if f, ok := f.(*function); ok {
+		letters = f.params
+	}
+	return name + "(" + strings.Join(letters, ", ") + ")"
+}
+
 // list reads values with commas between them, and the ) that ends them.
 func (p *parser) list(name string) ([]*node, error) {
 	var list []*node
 	for {
-		a, err := p.expr()
+		a, err := p.statement()
 		if err != nil {
 			return nil, err
 		}
@@ -220,7 +238,9 @@ func (p *parser) list(name string) ([]*node, error) {
 	if !p.isOp(")") {
 		return nil, p.end()
 	}
-	p.next()
+	if t := p.next(); t.sub != "" {
+		return nil, fmt.Errorf("the small letters after ) are for a sequence, like (%s(n))ₙ₌₁¹⁰", name)
+	}
 	return list, nil
 }
 

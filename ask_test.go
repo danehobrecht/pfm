@@ -52,7 +52,11 @@ func TestAsk(t *testing.T) {
 		{"let n ∈ ℕ", "", "", "line 1: no value was given for n"},
 		{"let n ∈ ℕ", "\n", "", "line 1: n needs a value, like 4"},
 		{"let n ∈", "", "", "line 1: a given needs a set, like let n ∈ ℕ"},
-		{"let n ∈ ℕ + 1", "", "", "line 1: a given needs a set, like let n ∈ ℕ"},
+		{"let n ∈ ℕ + 1", "", "", "line 1: cannot add ℕ"},
+		{"let n ∈ 5", "", "", "line 1: 5 is not a set"},
+		{"let n ∈ ∅", "", "", "line 1: ∅ has nothing to choose"},
+		{"let n ∈ {1, …, 6}\n2n", "3\n", "6\n", ""},
+		{"let n ∈ {1, …, 6}", "7\n", "", "line 1: 7 is not in {1, 2, 3, 4, 5, 6}"},
 	} {
 		out, err := ask(c.in, c.answers)
 		got := ""

@@ -22,7 +22,14 @@ func factorial(v value) (value, error) {
 	return new(big.Rat).SetInt(n), nil
 }
 
+// absolute returns |v|: the size of a number, or how many members a set has.
 func absolute(v value) (value, error) {
+	if s, ok := v.(set); ok {
+		return big.NewRat(int64(len(s)), 1), nil
+	}
+	if s, ok := v.(numbers); ok {
+		return nil, fmt.Errorf("%s is infinite, so pfm cannot give its size", s)
+	}
 	if !isNumber(v) {
 		return nil, fmt.Errorf("cannot take the absolute value of %s", format(v))
 	}
@@ -87,6 +94,18 @@ func lcmOf(a, b value) (value, error) {
 	g := new(big.Int).GCD(nil, nil, new(big.Int).Abs(n[0]), new(big.Int).Abs(n[1]))
 	l := new(big.Int).Mul(n[0], n[1])
 	return new(big.Rat).SetInt(l.Abs(l).Quo(l, g)), nil
+}
+
+// divides reports whether b is a whole number times a.
+func divides(a, b value) (bool, error) {
+	n, err := ints("∣", a, b)
+	if err != nil {
+		return false, err
+	}
+	if n[0].Sign() == 0 {
+		return n[1].Sign() == 0, nil
+	}
+	return new(big.Int).Rem(n[1], n[0]).Sign() == 0, nil
 }
 
 // pick returns the larger of a and b when want is 1, the smaller when it is -1.

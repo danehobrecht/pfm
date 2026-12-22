@@ -218,8 +218,8 @@ var numberCases = []testCase{
 	{"2 :notin: :integers:", "false\n", ""},
 	{"2 :in: :rationals:", "true\n", ""},
 	{"2 :in: :reals:", "true\n", ""},
-	{"2 ∈ 3", "", "line 1: ∈ needs a set after it: ℕ, ℤ, ℚ, ℝ, or ℙ"},
-	{"ℕ", "", "line 1: ℕ is a set; use it after ∈, like 5 ∈ ℕ"},
+	{"2 ∈ 3", "", "line 1: 3 is not a set"},
+	{"ℕ", "ℕ\n", ""},
 	{"true ∈ ℝ", "", "line 1: true is not a number"},
-	{"1 ∈ ℕ ∈ ℕ", "", "line 1: ∈ and ∉ do not chain; write one at a time"},
+	{"0 < 1 ∈ ℕ ⊆ ℤ", "true\n", ""},
 }

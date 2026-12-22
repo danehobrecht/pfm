@@ -120,10 +120,10 @@ func TestDraw(t *testing.T) {
 		{[]string{long, home, "2"}, []string{"pfm> 2" + long[:74], long[74:]}, 0, 6},
 		{[]string{long[:75]}, []string{"pfm> " + long[:75], ""}, 1, 0},
 		{[]string{long, "\x15"}, []string{"pfm>"}, 0, 5},
-		{[]string{":divi", left, right}, []string{"pfm> :divi", " ÷  divide"}, 0, 10},
-		{[]string{":divi", escape}, []string{"pfm> :divi"}, 0, 10},
-		{[]string{long, ":divi"}, []string{"pfm> " + long[:75], long[75:] + ":divi", " ÷  divide"}, 1, 30},
-		{[]string{long, ":divi", enter}, []string{"pfm> " + long[:75], long[75:] + "÷"}, 1, 26},
+		{[]string{":prod", left, right}, []string{"pfm> :prod", " Π  product"}, 0, 10},
+		{[]string{":prod", escape}, []string{"pfm> :prod"}, 0, 10},
+		{[]string{long, ":prod"}, []string{"pfm> " + long[:75], long[75:] + ":prod", " Π  product"}, 1, 30},
+		{[]string{long, ":prod", enter}, []string{"pfm> " + long[:75], long[75:] + "Π"}, 1, 26},
 	} {
 		s := &screen{}
 		typeKeys(c.keys, s)

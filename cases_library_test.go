@@ -9,7 +9,7 @@ var libraryCases = []testCase{
 	{"2|-3|", "6\n", ""},
 	{"|-√2|", "√2 ≈ 1.414213562\n", ""},
 	{"|true|", "", "line 1: cannot take the absolute value of true"},
-	{"|3", "", "line 1: | has no matching |"},
+	{"|3", "", "line 1: | has no matching |; type :divides: for the ∣ in 2 ∣ 6"},
 	{"⌊7/2⌋ + ⌈7/2⌉", "7\n", ""},
 	{"⌊-7/2⌋", "-4\n", ""},
 	{":leftfloor:√2:rightfloor:", "1\n", ""},

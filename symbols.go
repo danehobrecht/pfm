@@ -11,7 +11,7 @@ import (
 // families lists every symbol pfm reads, by name, in the order a book brings
 // them in: operations, comparisons, powers, roots, sums and products, factorials
 // and percents, absolute values and rounding, angles, membership, the sets from
-// smallest to largest, fractions, punctuation, bases, then Greek.
+// smallest to largest, sets, divisibility, logic, fractions, punctuation, bases, then Greek.
 var families = [][]string{
 	{"plus", "minus", "multiply", "divide"},
 	{"equals", "notequal", "lessthan", "greaterthan", "lessequal", "greaterequal"},
@@ -23,6 +23,9 @@ var families = [][]string{
 	{"degree"},
 	{"in", "notin"},
 	{"primes", "naturals", "integers", "rationals", "reals"},
+	{"leftbrace", "rightbrace", "ellipsis", "union", "intersection", "subset", "notsubset", "emptyset"},
+	{"divides", "notdivides"},
+	{"not", "and", "or", "implies", "ifandonlyif", "forall", "exists"},
 	{"half", "third", "twothirds", "quarter", "threequarters", "fifth", "twofifths",
 		"threefifths", "fourfifths", "sixth", "fivesixths", "seventh", "eighth", "threeeighths",
 		"fiveeighths", "seveneighths", "ninth", "tenth"},
@@ -87,6 +90,17 @@ var shortcodes = map[string]string{
 	"summation": "Σ", "productof": "Π",
 	"absolutevalue": "|", "abs": "|", "magnitude": "|", "verticalbar": "|",
 	"percentage": "%", "pct": "%", "percentsign": "%",
+	"leftbrace": "{", "openbrace": "{", "rightbrace": "}", "closebrace": "}",
+	"ellipsis": "…", "dots": "…", "andsoon": "…",
+	"union": "∪", "intersection": "∩", "intersect": "∩",
+	"subset": "⊆", "subsetof": "⊆", "issubsetof": "⊆", "notsubset": "⊈", "notsubsetof": "⊈", "isnotsubsetof": "⊈",
+	"emptyset": "∅", "empty": "∅", "nothing": "∅",
+	"divides": "∣", "divisorof": "∣", "isdivisorof": "∣", "notdivides": "∤", "doesnotdivide": "∤", "notdivisorof": "∤",
+	"not": "¬", "negation": "¬", "itisnottruethat": "¬",
+	"and": "∧", "conjunction": "∧", "or": "∨", "disjunction": "∨",
+	"implies": "⇒", "ifthen": "⇒", "onlyif": "⇒", "ifandonlyif": "⇔", "iff": "⇔", "equivalent": "⇔",
+	"forall": "∀", "forevery": "∀", "foreach": "∀", "every": "∀", "all": "∀",
+	"exists": "∃", "thereexists": "∃", "thereis": "∃", "some": "∃",
 	"colon":     ":",
 	"openparen": "(", "leftparenthesis": "(", "openparenthesis": "(",
 	"closeparen": ")", "rightparenthesis": ")", "closeparenthesis": ")",

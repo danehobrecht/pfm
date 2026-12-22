@@ -60,6 +60,14 @@ func (f *function) arity() int { return len(f.params) }
 
 func (b *builtin) arity() int { return b.n }
 
+// step counts n more steps on this line, and stops a line that takes too many.
+func (c *calc) step(n int) error {
+	if *c.steps += n; *c.steps > maxSteps {
+		return errors.New("too many steps")
+	}
+	return nil
+}
+
 const (
 	maxDepth = 500_000   // calls inside calls, each counted by its body's height and its values' size
 	maxSteps = 1_000_000 // calls on one line
@@ -72,9 +80,10 @@ func (c *calc) call(n *node, args []value) (value, error) {
 		return c.callBuiltin(n, args)
 	}
 	var key strings.Builder
-	depth := c.depth + f.height + 1
+	depth, size := c.depth+f.height+1, 0
 	for _, a := range args {
 		fmt.Fprintf(&key, "%T %s,", a, exact(a))
+		size += bulk(a)
 		if isNumber(a) {
 			depth += sizeOf(a) / 1024
 		}
@@ -82,8 +91,8 @@ func (c *calc) call(n *node, args []value) (value, error) {
 	if v, ok := f.memo[key.String()]; ok {
 		return v, nil
 	}
-	if *c.steps++; *c.steps > maxSteps {
-		return nil, errors.New("too many steps")
+	if err := c.step(1 + size); err != nil {
+		return nil, err
 	}
 	if depth > maxDepth {
 		return nil, errors.New("recursion too deep")
@@ -118,7 +127,7 @@ func (f *function) remember(key string, v value) {
 		return
 	}
 	f.memo[key] = v
-	f.kept += len(key) + 16
+	f.kept += len(key) + 16 + 128*bulk(v)
 	if isNumber(v) {
 		f.kept += sizeOf(v) / 8
 	}
@@ -135,6 +144,13 @@ func height(n *node) int {
 
 // exact writes v exactly, even an approximation, to tell answers apart.
 func exact(v value) string {
+	if vs := parted(v); vs != nil {
+		var b strings.Builder
+		for _, x := range vs {
+			b.WriteString(exact(x) + ",")
+		}
+		return fmt.Sprintf("%T(%s)", v, b.String())
+	}
 	if a, ok := v.(*approx); ok {
 		return a.x.RatString() + " " + a.err.RatString()
 	}

@@ -9,14 +9,19 @@ import (
 
 // Parser, loosest to tightest:
 //
-//	cases   = expr [if expr {, expr if expr} [, expr otherwise]]
-//	expr    = ratio {relop ratio} | ratio (∈ | ∉) set
-//	ratio   = sum {: sum}
+//	cases   = logic [if logic {, logic if logic} [, logic otherwise]]
+//	logic   = clause [(⇒ | ⇔) clause]
+//	clause  = not {∧ not} | not {∨ not}
+//	not     = ¬ not | (∀ | ∃) letter {, letter} ∈ union, logic | expr
+//	expr    = ratio {relop ratio}, where a relop is one of = ≠ < > ≤ ≥ ∈ ∉ ⊆ ⊈ ∣ ∤
+//	ratio   = union {: union}
+//	union   = sum {∪ sum} | sum {∩ sum}
 //	sum     = [- | +] term {(+ | -) term}
 //	term    = product {(× | ÷ | of) product}
 //	product = power {power}, written side by side: 2x, 4ac, 2√3, 2(x + 1)
 //	power   = primary [!] [°] [exponent] [%]
 //	primary = number | letters | true | false | ( cases ) | |expr| | ⌊expr⌋ | ⌈expr⌉ | radical
+//	        | ( logic, logic {, logic} ) | ( … )ₙ₌₁¹⁰ | { members } | ∅ | ℕ | ℤ | ℚ | ℝ | ℙ
 //	radical = (√ | ∛ | ∜ | exponent √) power
 //
 // Cases may be a whole line, the right side of a let, or inside parentheses.
@@ -26,12 +31,12 @@ import (
 // Otherwise each letter is a variable, so 4ac is 4 × a × c.
 
 // A node is one piece of a parsed line. Op is "num", "bool", "name", "call",
-// "cases", "chain", "mod", "Σ", "Π", "neg", "pos", "^", "%", "!", "°", "abs", "floor", "ceil",
-// "root", "ratio", "∈", "∉", or a two-sided operator such as "+" or "≤".
+// "cases", "chain", "mod", "Σ", "Π", "sequence", "set", "…", "filter", "image", "list", "¬", "∀", "∃", "neg", "pos", "^", "%", "!", "°", "abs", "floor", "ceil",
+// "root", "ratio", or a two-sided operator such as "+" or "≤".
 type node struct {
 	op   string
 	val  value    // for num and bool
-	name string   // for name and call, and the set for ∈ and ∉
+	name string   // for name and call, and the letter for Σ, ∀, and others that have one
 	k    int      // for root: 2 for √, 3 for ∛
 	ops  []string // for chain: the comparisons between the kids
 	fn   callable // for call
@@ -70,7 +75,9 @@ func (p *parser) isRelop() bool {
 	return t.kind == tOp && isRelop(t.text)
 }
 
-func isRelop(op string) bool { return op != "" && strings.Contains("=≠<>≤≥", op) }
+func isRelop(op string) bool {
+	return op != "" && strings.Contains("=≠<>≤≥∈∉⊆⊈∣∤", op)
+}
 
 func isSet(s string) bool { return s != "" && strings.Contains(sets, s) }
 
@@ -87,8 +94,14 @@ func (p *parser) isRadical() bool {
 // isVar reports whether name is a variable here: a value of the function
 // being defined, a name already defined, or a constant like π.
 func (p *parser) isVar(name string) bool {
+	if slices.Contains(p.params, name) {
+		return true
+	}
+	if p.self != nil && p.self.name == name {
+		return false // let x(n) = x(n - 1) + 1 means itself, even after let x = 0
+	}
 	_, ok := p.env.names[name]
-	return ok || slices.Contains(p.params, name) || constants[name] != nil
+	return ok || constants[name] != nil
 }
 
 // function returns the function with this name, or nil.
@@ -133,13 +146,15 @@ func (p *parser) end() error {
 	case t.kind == tOp && t.text == ")":
 		return errors.New(") has no matching (")
 	case t.kind == tOp && t.text == "|":
-		return errors.New("| has no matching |")
+		return errBar
 	case t.kind == tOp && t.text == "⌋":
 		return errors.New("⌋ has no matching ⌊")
 	case t.kind == tOp && t.text == "⌉":
 		return errors.New("⌉ has no matching ⌈")
+	case t.kind == tOp && t.text == "}":
+		return errors.New("} has no matching {")
 	case t.kind == tOp && t.text == ",":
-		return errors.New("put commas only between cases, or between the values of a function")
+		return errors.New("put commas only between cases, or between values inside ( ) or { }")
 	case t.kind == tSup && prev.kind == tSup:
 		return errors.New("write one exponent, like 2²³, or use parentheses, like (2²)³")
 	case t.kind == tOp && t.text == "≈":
@@ -160,8 +175,10 @@ func (p *parser) wantValue(t token) error {
 	case t.kind != tOp:
 	case t.text == "≈":
 		return errApprox
-	case isSet(t.text):
-		return fmt.Errorf("%s is a set; use it after ∈, like 5 ∈ %s", t.text, t.text)
+	case strings.Contains("¬∀∃", t.text):
+		return fmt.Errorf("put what starts with %s in its own parentheses", t.text)
+	case t.text == "…":
+		return errors.New("… goes in a set, after its first number, like {1, …, 50}")
 	case t.text == "-" || t.text == "+":
 		if u := p.peek(); u.kind == tNum {
 			return fmt.Errorf("put %s%s in parentheses: (%s%s)", t.text, u.text, t.text, u.text)

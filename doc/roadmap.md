@@ -31,4 +31,5 @@ Five steps, in this order.
 - Domains for functions: `f : ℤ → ℤ`.
 - LaTeX names as input, such as `\le`.
 - A VS Code extension with the same symbol menu as the prompt and vim.
+- A proof checker written in [Rattle](https://github.com/anthropics/rattle), a language whose compiler proves that a program does what it promises, for the proofs of Phase 2. Not all of pfm: today Rattle is a research preview that runs only on 64-bit Linux, so there would be no Mac, no Windows, and no web page.
 - Install on a Mac with Homebrew: `brew install danehobrecht/tap/pfm`, from a formula in a `homebrew-tap` repository that builds pfm from source.

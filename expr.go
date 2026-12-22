@@ -8,7 +8,7 @@ import (
 
 // cases reads a value, or a function by cases: x if x ≥ 0, -x otherwise.
 func (p *parser) cases() (*node, error) {
-	v, err := p.expr()
+	v, err := p.statement()
 	if err != nil {
 		return nil, err
 	}
@@ -29,7 +29,7 @@ func (p *parser) cases() (*node, error) {
 			return n, nil
 		}
 		p.next()
-		if v, err = p.expr(); err != nil {
+		if v, err = p.statement(); err != nil {
 			return nil, err
 		}
 	}
@@ -40,7 +40,7 @@ func (p *parser) condition() (*node, error) {
 	switch {
 	case p.isWord("if"):
 		p.next()
-		return p.expr()
+		return p.statement()
 	case p.isWord("otherwise"):
 		p.next()
 		if p.isOp(",") {
@@ -51,22 +51,11 @@ func (p *parser) condition() (*node, error) {
 	return nil, errors.New("each case needs if or otherwise, like 0 otherwise")
 }
 
-// expr reads a value, a comparison, or a chain of them: 0 ≤ x < 1.
+// expr reads a value, a comparison, or a chain of them: 0 ≤ x < 1, or n ∈ ℕ.
 func (p *parser) expr() (*node, error) {
 	a, err := p.ratio()
 	if err != nil {
 		return nil, err
-	}
-	chained := errors.New("∈ and ∉ do not chain; write one at a time")
-	if p.isOp("∈") || p.isOp("∉") {
-		op := p.next().text
-		if !isSet(p.peek().text) {
-			return nil, fmt.Errorf("%s needs a set after it: ℕ, ℤ, ℚ, ℝ, or ℙ", op)
-		}
-		if a = (&node{op: op, name: p.next().text, kids: []*node{a}}); p.isRelop() || p.isOp("∈") || p.isOp("∉") {
-			return nil, chained
-		}
-		return a, nil
 	}
 	if !p.isRelop() {
 		return a, nil
@@ -80,9 +69,6 @@ func (p *parser) expr() (*node, error) {
 		}
 		n.kids = append(n.kids, b)
 	}
-	if p.isOp("∈") || p.isOp("∉") {
-		return nil, chained
-	}
 	if len(n.ops) == 1 {
 		return &node{op: n.ops[0], kids: n.kids}, nil
 	}
@@ -90,14 +76,14 @@ func (p *parser) expr() (*node, error) {
 }
 
 func (p *parser) ratio() (*node, error) {
-	a, err := p.sum()
+	a, err := p.union()
 	if err != nil || !p.isOp(":") {
 		return a, err
 	}
 	n := &node{op: "ratio", kids: []*node{a}}
 	for p.isOp(":") {
 		p.next()
-		b, err := p.sum()
+		b, err := p.union()
 		if err != nil {
 			return nil, err
 		}

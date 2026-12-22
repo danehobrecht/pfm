@@ -1,0 +1,115 @@
+package main
+
+// logicCases are sets, logic, lists, and sequences.
+var logicCases = []testCase{
+	// Divides
+	{"2 ∣ 6\n2 ∤ 6\n4 ∣ 6\n0 ∣ 0\n0 ∣ 5\n(-3) ∣ 9", "true\nfalse\nfalse\ntrue\nfalse\ntrue\n", ""},
+	{"1/2 ∣ 3", "", "line 1: ∣ takes whole numbers, not 1/2"},
+	{"2 | 6", "", "line 1: | has no matching |; type :divides: for the ∣ in 2 ∣ 6"},
+
+	// Logic
+	{"¬(2 > 1)\n~ 2 > 1\n∼ 2 < 1\n¬¬true", "false\nfalse\ntrue\ntrue\n", ""},
+	{"true ∧ true\ntrue ∧ false\nfalse ∨ true\nfalse ∨ false", "true\nfalse\ntrue\nfalse\n", ""},
+	{"true ⇒ false\nfalse ⇒ false\nfalse ⇒ true\ntrue ⇒ true", "false\ntrue\ntrue\ntrue\n", ""},
+	{"true ⇔ false\nfalse ⇔ false\ntrue ⇔ true\nfalse ⇔ true", "false\ntrue\ntrue\nfalse\n", ""},
+	{"let x = 0\nx ≠ 0 ∧ 1/x > 5\nx = 0 ∨ 1/x > 5\nx ≠ 0 ⇒ 1/x > 5", "false\ntrue\ntrue\n", ""},
+	{"let x = 3\nx > 2 ⇒ x² > 4\n1 < 2 ∧ 2 < 3 ∧ 3 < 2 ⇒ 1 = 2", "true\ntrue\n", ""},
+	{"true ∧ true ∨ true", "", "line 1: use parentheses to say which comes first, ∧ or ∨"},
+	{"true ⇒ true ⇒ true", "", "line 1: use parentheses to say which ⇒ comes first"},
+	{"true ⇒ true ⇔ true", "", "line 1: use parentheses to say which comes first, ⇒ or ⇔"},
+	{"5 ∧ true", "", "line 1: ∧ needs a statement that is true or false, not 5"},
+	{"¬5", "", "line 1: ¬ needs a statement that is true or false, not 5"},
+	{"true = ¬false", "", "line 1: put what starts with ¬ in its own parentheses"},
+	{"true = (¬false)", "true\n", ""},
+	{"1 = 1 ∧", "", "line 1: ∧ needs something after it"},
+	{"1 if 2 ∣ 4 ∧ 1 = 1, 0 otherwise", "1\n", ""},
+	{"let f(x) = true if ∀n ∈ {1, 2}, n < x, false otherwise\nf(3)\nf(2)", "true\nfalse\n", ""},
+	{"2 => 3", "", "line 1: => is not a symbol; use ⇒ or :implies:"},
+	{"2 <=> 3", "", "line 1: <=> is not a symbol; use ⇔ or :ifandonlyif:"},
+	{"let x = 2\nx > 1 and x < 5", "", "line 2: and is not a word pfm reads; type :and: for ∧"},
+
+	// For all, there exists
+	{"∀n ∈ {1, …, 50}, 2 ∣ n² + n\n∃n ∈ {1, …, 50}, n² = 50", "true\nfalse\n", ""},
+	{"∀m, n ∈ {1, 2, 3}, mn = nm\n∀m, n ∈ {1, 2, 3}, m = n", "true\nfalse\n", ""},
+	{"∀n ∈ {1, 2}, ∃m ∈ {1, 2, 3}, m > n\n∃m ∈ {1, 2, 3}, ∀n ∈ {1, 2, 3}, m > n", "true\nfalse\n", ""},
+	{"∀x ∈ ∅, x > x\n∃x ∈ ∅, x = x", "true\nfalse\n", ""},
+	{"∃n ∈ {1, 0}, 1/n > 0", "", "line 1: cannot divide by zero"},
+	{"¬∀n ∈ {1, 2}, n = 1", "true\n", ""},
+	{"let n = 9\n∀n ∈ {1, 2}, n < 3\nn", "true\n9\n", ""},
+	{"∀x ∈ ℝ, x² ≥ 0", "", "line 1: ℝ is infinite; use a finite set, like {1, …, 50}"},
+	{"∀n ∈ {1, 2}, n", "", "line 1: ∀ needs a statement that is true or false, not 1"},
+	{"∀n > 3", "", "line 1: ∀ needs a letter, a set, and a statement, like ∀n ∈ {1, …, 10}, n² > n"},
+	{"∃n ∈ {1}", "", "line 1: ∃ needs a letter, a set, and a statement, like ∃n ∈ {1, …, 10}, n² > n"},
+	{"∀n ∈ 5, n = n", "", "line 1: 5 is not a set"},
+
+	// Sets
+	{"{3, 1, 2, 2/1, √2}\n{}\n∅\n{true, 1, ∅, {2, 3}, (1, 2), 1 : 2}", "{1, √2, 2, 3}\n∅\n∅\n{1, true, 1 : 2, (1, 2), ∅, {2, 3}}\n", ""},
+	{"{1, 2} = {2, 1, 1}\n{1} = {2}\n{1} ≠ ∅\n{} = ∅", "true\nfalse\ntrue\ntrue\n", ""},
+	{"{1} = 1", "", "line 1: cannot compare {1} and 1"},
+	{"{1} < {2}", "", "line 1: cannot compare {1} and {2}"},
+	{"{1} + 1", "", "line 1: cannot add {1}"},
+	{"-{1}", "", "line 1: cannot negate {1}"},
+	{"{1, 2", "", "line 1: { has no matching }"},
+	{"1}", "", "line 1: } has no matching {"},
+	{"{1, 1 + √2}", "{1, ≈ 2.414213562}\n", ""},
+	{"{1 + √2, 1 + √2}", "", "line 1: cannot tell whether ≈ 2.414213562 and ≈ 2.414213562 are equal"},
+	{"{1, …, 10}\n{1, ..., 11}\n{2, 4, …, 100}\n{10, 9, …, 8}\n{0, 1/2, …, 1}\n{5, …, 5}\n{1, …, 0}\n{-1, …, 1}", "{1, 2, 3, 4, 5, 6, 7, 8, 9, 10}\n{1, 2, 3, …, 11}\n{2, 4, 6, …, 100}\n{8, 9, 10}\n{0, 1/2, 1}\n{5}\n∅\n{-1, 0, 1}\n", ""},
+	{"{1, 2, 4, …, 64}", "", "line 1: the numbers before … must go up or down by the same amount, like {2, 4, …, 100}"},
+	{"{1, 1, …, 5}", "", "line 1: the numbers before … must go up or down by the same amount, like {2, 4, …, 100}"},
+	{"{2, 4, …, 7}", "", "line 1: the numbers before … never reach 7"},
+	{"{1, …}", "", "line 1: … needs a last number after it, like {1, …, 50}"},
+	{"{…, 5}", "", "line 1: … goes in a set, after its first number, like {1, …, 50}"},
+	{"{1, …, √2}", "", "line 1: … goes between whole numbers or fractions, not √2"},
+	{"{1, …, 10⁹}", "", "line 1: a set can have at most 100000 members"},
+	{"|{1, …, 100000}| + |∅| + |-3|", "100003\n", ""},
+	{"|ℕ|", "", "line 1: ℕ is infinite, so pfm cannot give its size"},
+	{"let ℕ = 5", "", "line 1: ℕ is built in"},
+
+	// Set-builder notation
+	{"{n ∈ {1, …, 100} : 2 ∣ n}\n{n ∈ {1, …, 20} : n ∈ ℙ}\n{n ∈ {1, 2} : n > 5}", "{2, 4, 6, …, 100}\n{2, 3, 5, 7, 11, 13, 17, 19}\n∅\n", ""},
+	{"{n² : n ∈ {-2, …, 2}}\n{(n, n²) : n ∈ {1, 2}}\n{|x| : x ∈ {-1, 1}}\n|{|x| : x ∈ {-1, 1}}|", "{0, 1, 4}\n{(1, 1), (2, 4)}\n{1}\n1\n", ""},
+	{"let a = 2\nlet c = 3\n{4ac : a ∈ {1, 2}}\n{4ax : x ∈ {n ∈ {1, 2} : n = a}}", "{12, 24}\n{16}\n", ""},
+	{"{3 : 4, 1 : 2}\n{3 : 4}", "{1 : 2, 3 : 4}\n{3 : 4}\n", ""},
+	{"{n ∈ {1, 2} : n}", "", "line 1: what follows : must be true or false, not 1"},
+	{"{n ∈ ℕ : n < 5}", "", "line 1: ℕ is infinite; use a finite set, like {1, …, 50}"},
+	{"{n² + : n ∈ {1}}", "", "line 1: + needs something after it"},
+
+	// Combining sets
+	{"{1, 2} ∪ {2, 3}\n{1, 2} ∩ {2, 3}\n{1} ∩ {2}\n{-1, 0, 1, 1/2} ∩ ℕ\nℤ ∩ {1/2, 3}", "{1, 2, 3}\n{2}\n∅\n{1}\n{3}\n", ""},
+	{"{1} ∪ ℕ", "", "line 1: ℕ is infinite; use a finite set, like {1, …, 50}"},
+	{"{1} ∪ 2", "", "line 1: 2 is not a set"},
+	{"{1} ∩ {2} ∪ {3}", "", "line 1: use parentheses to say which comes first, ∩ or ∪"},
+	{"{1} ⊆ {1, 2} ⊆ ℕ ⊆ ℤ ⊆ ℚ ⊆ ℝ\n{1, 3} ⊆ {1, 2}\nℤ ⊆ ℕ\nℕ ⊆ {1}\n∅ ⊆ ∅\n{1, 3} ⊈ {1, 2}", "true\nfalse\nfalse\nfalse\ntrue\ntrue\n", ""},
+	{"∅ ⊆ 5", "", "line 1: 5 is not a set"},
+	{"1 ⊆ {1}", "", "line 1: 1 is not a set"},
+	{"{2, 3} ∈ {1, {2, 3}}\n1 ∉ {2}\n√4 ∈ {1, 2}", "true\ntrue\ntrue\n", ""},
+	{"let A = {1, 2, 3}\nlet f(S) = |S| if S ⊆ A, 0 otherwise\nf({1, 2})\nf({9})\nf({1 + √2})\nf({2 + √2})", "2\n0\n0\n0\n", ""},
+
+	// Lists and sequences
+	{"(1, 2) = (2, 1)\n(1, 2) = (1, 2)\n(2, 2, 1)\n((1, 2), 3)", "false\ntrue\n(2, 2, 1)\n((1, 2), 3)\n", ""},
+	{"(1, 2) + 1", "", "line 1: cannot add (1, 2)"},
+	{"factor(360)\nfactor 12\nfactor(97)\nfactor(2¹²⁷ - 1)", "(2, 2, 2, 3, 3, 5)\n(2, 2, 3)\n97\n170141183460469231731687303715884105727\n", ""},
+	{"factor(1000003 × 1000033)\nfactor(10007²)\nfactor(600851475143)", "(1000003, 1000033)\n(10007, 10007)\n(71, 839, 1471, 6857)\n", ""},
+	{"factor((10¹⁰ + 19)(10¹⁰ + 33))", "", "line 1: the factors of 100000000520000000627 are too large to find"},
+	{"let A = {1, …, 100000}\nA ∪ A = A\nA ∪ {0}", "true\n", "line 3: a set can have at most 100000 members"},
+	{"factor(1)", "", "line 1: factor takes a whole number that is 2 or more, not 1"},
+	{"(n²)ₙ₌₁¹⁰\n((-1)ⁿ/n)ₙ₌₁³\n({1, …, n})ₙ₌₀²\n(n)ₙ₌₅⁵", "(1, 4, 9, 16, 25, 36, 49, 64, 81, 100)\n(-1, 1/2, -1/3)\n(∅, {1}, {1, 2})\n5\n", ""},
+	{"let m = 3\n(mn)ₙ₌₁ᵐ\n((n, m))ₙ₌₁²", "(3, 6, 9)\n((1, 3), (2, 3))\n", ""},
+	{"(n²)ₙ₌₁⁰", "", "line 1: this list has nothing in it"},
+	{"(n²)ₙ₌₁", "", "line 1: the small letters after ) are limits, like (n²)ₙ₌₁¹⁰"},
+	{"(5)₂", "", "line 1: the small letters after ) are limits, like (n²)ₙ₌₁¹⁰"},
+	{"let n = 1\nsin(n)ₙ₌₁⁵", "", "line 2: the small letters after ) are for a sequence, like (sin(n))ₙ₌₁¹⁰"},
+	{"let t = 1/2\n(n)ₙ₌₁ᵗ", "", "line 2: the limits of a sequence are whole numbers, not 1/2"},
+
+	// Large ones stop
+	{"let f(n) = 1 if n = 0, (f(n - 1), f(n - 1)) otherwise\nf(2)\nf(100)", "((1, 1), (1, 1))\n", "line 3: too many steps"},
+	{"let A = {1, …, 20000}\n∀n ∈ A, n ∈ A\n∀n ∈ A, A ⊆ A", "true\n", "line 3: too many steps"},
+	{"let A = {1, …, 100000}\n{A : n ∈ A}", "", "line 2: too many steps"},
+
+	// A function that is missing its values shows its own letters
+	{"interest", "", "line 1: interest needs 3 values, like interest(P, r, t)"},
+	{"interest(1, 2)", "", "line 1: interest takes 3 values, not 2"},
+	{"gcd 4", "", "line 1: gcd needs 2 values, like gcd(a, b)"},
+	{"let f(x, y) = x\nf", "", "line 2: f needs 2 values, like f(x, y)"},
+	{"sin", "", "line 1: sin needs a value, like sin(x)"},
+}
