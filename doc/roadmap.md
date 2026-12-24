@@ -2,10 +2,22 @@
 
 What pfm will do next. What it does now is in the [guide](guide.md).
 
+## Next: Programs That Move
+
+The goal is to write whole programs in pfm, such as a ball that bounces around a window, a game, and Conway's Game of Life. One rule guides the work: pfm may decide how to show math, but never what it means.
+
+- Vectors: `(1, 2) + (3, 4)`, `2v`, `|v|`, and `v₁`.
+- Functions that use each other, as speed and position do.
+- Names for the parts of a value: `let f((x, y)) = x + y`.
+- Pictures of regions and curves, such as `|(x, y) - (3, 4)| ≤ 1` and `x² + y² = 1`, in a window, that play when there is a range for t.
+- Time, keys, the mouse, and chance, each as a function: `mouse(t)` is where the mouse is at time t.
+- Sets of points, such as `{(i, j) : i, j ∈ {1, …, 9}}`.
+- Libraries: a program knows what the other files in its folder define.
+
 ## Ideas
 - Fractional exponents written as numbers, like 8 to the power 2/3. Today, use a letter: `8ᵗ`.
 - Inverses of your own functions, `f⁻¹`.
-- Showing the steps after `proved`, and proofs of `<`, such as `n < 2ⁿ`.
+- Proofs of `<`, such as `n < 2ⁿ`.
 - Units, as values you multiply by, as physics books write them: `9.8 m/s²`, `60 km/h`.
   - `5 m + 20 cm` is `26/5 m = 5.2 m`, in the first unit, and exact where the definitions are: 1 in is 2.54 cm.
   - `5 m + 3 s` is an error: "cannot add meters and seconds".
