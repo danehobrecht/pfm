@@ -182,11 +182,11 @@ func expand(line string) (string, error) {
 	}
 }
 
-// isCodeName reports whether s matches [a-zA-Z][a-z0-9=+-]*.
+// isCodeName reports whether s matches [a-zA-Z][a-z0-9=+/-]*.
 // A capital first letter is for capital Greek letters, like :Delta:.
 func isCodeName(s string) bool {
 	for i, c := range s {
-		if !('a' <= c && c <= 'z' || i == 0 && 'A' <= c && c <= 'Z' || i > 0 && ('0' <= c && c <= '9' || c == '-' || c == '+' || c == '=')) {
+		if !('a' <= c && c <= 'z' || i == 0 && 'A' <= c && c <= 'Z' || i > 0 && ('0' <= c && c <= '9' || c == '-' || c == '+' || c == '/' || c == '=')) {
 			return false
 		}
 	}

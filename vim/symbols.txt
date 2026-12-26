@@ -282,6 +282,7 @@ raise y ʸ
 raise l ˡ
 raise s ˢ
 raise x ˣ
+raise / ᐟ
 raise a ᵃ
 raise b ᵇ
 raise d ᵈ

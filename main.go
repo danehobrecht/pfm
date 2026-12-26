@@ -42,9 +42,9 @@ func start(args []string) error {
 	sc := bufio.NewScanner(os.Stdin)
 	sc.Buffer(nil, math.MaxInt) // a line can be any length
 	person := isTerminal(os.Stdin)
-	var in reader = lines{sc: sc}
-	if person {
-		in = newEditor(os.Stdin, os.Stderr) // so pfm file.pfm > answers.txt holds only answers
+	in := input(sc, person)
+	if interactive || len(args) == 0 {
+		clearTerminal()
 	}
 	switch {
 	case len(args) == 1 && (isFile(args[0]) || strings.HasSuffix(args[0], ".pfm")):
@@ -65,6 +65,21 @@ func start(args []string) error {
 	}
 	prompt(e, shown(in, sc), os.Stdout)
 	return nil
+}
+
+// input returns what reads each line: the editor for a person, or plain lines, as from a pipe.
+func input(sc *bufio.Scanner, person bool) reader {
+	if person {
+		return newEditor(os.Stdin, os.Stderr) // so pfm file.pfm > answers.txt holds only answers
+	}
+	return lines{sc: sc}
+}
+
+// clearTerminal clears the screen before the prompt, if a person is there to see it.
+func clearTerminal() {
+	if isTerminal(os.Stdin) && isTerminal(os.Stdout) {
+		fmt.Print(clearScreen)
+	}
 }
 
 // fitGraphs makes graphs fit in the terminal.

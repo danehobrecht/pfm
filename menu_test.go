@@ -18,6 +18,8 @@ func TestMenu(t *testing.T) {
 		{":su", "Σ"},
 		{":sum", "Σ"},
 		{":powern-1", "ⁿ⁻¹"},
+		{":superscript1/3", "¹ᐟ³"},
+		{":pi/", ""},
 		{":subk=1", "ₖ₌₁"},
 		{":base16", "₁₆"},
 		{":sub", "ₖ₌₁"},

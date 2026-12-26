@@ -55,7 +55,7 @@ func nameStart(line []rune, pos int) int {
 }
 
 func isMenuName(r rune) bool {
-	return 'a' <= r && r <= 'z' || 'A' <= r && r <= 'Z' || '0' <= r && r <= '9' || strings.ContainsRune("=+-", r)
+	return 'a' <= r && r <= 'z' || 'A' <= r && r <= 'Z' || '0' <= r && r <= '9' || strings.ContainsRune("=+-/", r)
 }
 
 // matches returns the rows for the name typed so far. A row that needs a value

@@ -15,7 +15,6 @@ The goal is to write whole programs in pfm, such as a ball that bounces around a
 - Libraries: a program knows what the other files in its folder define.
 
 ## Ideas
-- Fractional exponents written as numbers, like 8 to the power 2/3. Today, use a letter: `8ᵗ`.
 - Inverses of your own functions, `f⁻¹`.
 - Proofs of `<`, such as `n < 2ⁿ`.
 - Units, as values you multiply by, as physics books write them: `9.8 m/s²`, `60 km/h`.

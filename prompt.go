@@ -37,6 +37,9 @@ func shown(in reader, sc *bufio.Scanner) reader {
 	return in
 }
 
+// clearScreen is what a terminal takes to clear itself.
+const clearScreen = "\x1b[H\x1b[2J"
+
 // promptWords work alone at the pfm> prompt, as ? does.
 var promptWords = []string{"exit", "quit", "clear", "help"}
 
@@ -54,11 +57,11 @@ func prompt(e *env, in reader, w io.Writer) {
 		line = strings.TrimFunc(line, isBlank)
 		switch {
 		case line == "?" || line == "help":
-			fmt.Fprint(w, help)
+			fmt.Fprint(w, help())
 		case line == "exit" || line == "quit":
 			return
 		case line == "clear":
-			fmt.Fprint(w, "\x1b[H\x1b[2J")
+			fmt.Fprint(w, clearScreen)
 		case line != "":
 			s, err := statement(line, e)
 			if err != nil {
@@ -72,8 +75,9 @@ func prompt(e *env, in reader, w io.Writer) {
 	fmt.Fprintln(w)
 }
 
-// help is what ? prints.
-const help = `Program the way a math book writes it.
+// help returns what ? prints.
+func help() string {
+	return `Program the way a math book writes it.
 
 Example:
   pfm> 2 + 2
@@ -84,7 +88,26 @@ Example:
   pfm> f(5)
   11
 
-If a symbol is not on your keyboard, type ':'.
+If a symbol is not on your keyboard, type ':', or copy from the table:
 
+` + table() + `
 https://danehobrecht.github.io/pfm
 `
+}
+
+// table shows each symbol with its name, in as many columns as fit.
+func table() string {
+	const column = 16 // the longest name, threequarters, with its symbol and a space
+	across := max(1, (graphWidth+1)/column)
+	text, line := "", ""
+	for i, name := range palette {
+		sym, _ := symbol(name)
+		cell := visible(sym) + " " + name
+		line += cell + strings.Repeat(" ", column-wide(cell))
+		if (i+1)%across == 0 || i == len(palette)-1 {
+			text += strings.TrimRight(line, " ") + "\n"
+			line = ""
+		}
+	}
+	return text
+}

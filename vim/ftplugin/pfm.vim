@@ -47,7 +47,7 @@ augroup END
 " s:menu opens, narrows, or closes the menu for the name after a colon.
 function! s:menu() abort
   let before = getline('.')[: col('.') - 2]
-  let m = matchlist(before, '\(.\?\)\([A-Za-z0-9]*\):\([A-Za-z0-9=+-]*\)$')
+  let m = matchlist(before, '\(.\?\)\([A-Za-z0-9]*\):\([A-Za-z0-9=+/-]*\)$')
   " No menu after a closing colon, as in :sum:, or for a digit just after the
   " colon, as in the ratio 3:4, since no name starts with one.
   if empty(m) || (m[3] ==# '' && m[2] !=# '' && m[1] ==# ':') || m[3] =~# '^\d'

@@ -215,8 +215,10 @@ func isSub(r rune) bool { return digit(r, subs) >= 0 }
 // isName reports whether r can be part of a name: a letter that is not a set like ℕ.
 func isName(r rune) bool { return isLetter(r) && !strings.ContainsRune(sets+"ΣΠ", r) }
 
-// isLetter leaves out modifier letters such as ⁿ, which look like exponents.
-func isLetter(r rune) bool { return unicode.IsLetter(r) && !unicode.Is(unicode.Lm, r) }
+// isLetter leaves out modifier letters such as ⁿ, and ᐟ, which are parts of exponents.
+func isLetter(r rune) bool {
+	return unicode.IsLetter(r) && !unicode.Is(unicode.Lm, r) && r != raisedSlash
+}
 
 // isBlank reports whether r is a space or an invisible character,
 // such as the non-breaking spaces in text copied from a PDF.

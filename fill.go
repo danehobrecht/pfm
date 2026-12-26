@@ -54,7 +54,7 @@ func script(n string, digits []rune, signed bool) (string, bool) {
 	return b.String(), true
 }
 
-// superscript writes an exponent with letters, such as n-1, in superscript: ⁿ⁻¹.
+// superscript writes an exponent that is more than a number, such as n-1 or 1/3: ⁿ⁻¹, ¹ᐟ³.
 func superscript(n string) (string, bool) {
 	var b strings.Builder
 	for _, c := range n {
@@ -67,6 +67,8 @@ func superscript(n string) (string, bool) {
 			b.WriteRune('⁺')
 		case c == '-':
 			b.WriteRune('⁻')
+		case c == '/':
+			b.WriteRune(raisedSlash)
 		default:
 			return "", false
 		}
@@ -92,6 +94,9 @@ func lowered(n string) (string, bool) {
 	}
 	return b.String(), n != ""
 }
+
+// raisedSlash, U+141F, is a letter of the Cree alphabet. Unicode has no raised slash, and this looks like one.
+const raisedSlash = 'ᐟ'
 
 var (
 	sups = []rune("⁰¹²³⁴⁵⁶⁷⁸⁹")
@@ -121,7 +126,7 @@ func lowers() map[rune]rune {
 var raise = raises()
 
 func raises() map[rune]rune {
-	m := map[rune]rune{'⁻': '-', '⁺': '+', '⁽': '(', '⁾': ')'}
+	m := map[rune]rune{'⁻': '-', '⁺': '+', raisedSlash: '/', '⁽': '(', '⁾': ')'}
 	for i, r := range sups {
 		m[r] = '0' + rune(i)
 	}

@@ -109,7 +109,7 @@ func (ed *editor) clear(k rune) bool {
 	if k != 12 {
 		return false
 	}
-	fmt.Fprint(ed.out, "\x1b[H\x1b[2J")
+	fmt.Fprint(ed.out, clearScreen)
 	ed.up = 0
 	return true
 }

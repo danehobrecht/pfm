@@ -20,7 +20,7 @@ Chapter 1 is a tutorial, and you should read it at the keyboard. Chapter 2 is ab
 
 The quickest way to start is the web page, [danehobrecht.github.io/pfm](https://danehobrecht.github.io/pfm), where there is nothing to install. Type in the line beside `pfm>`, under the answers, and skip to the first example below.
 
-If pfm is on your computer, open a terminal, type `pfm`, and press Enter. pfm prints
+If pfm is on your computer, open a terminal, type `pfm`, and press Enter. pfm clears the screen, prints
 
     Type ? for help.
     pfm>
@@ -327,13 +327,12 @@ The golden ratio, φ, is a number whose square is 1 more than itself. Since pfm 
     pfm> φ² = φ + 1
     true
 
-An exponent that you can write in raised letters, digits, and signs, such as eˣ⁺¹, needs nothing special. Raised type has no fraction bar, and nothing raised can be raised again. For an exponent like 2/3, give it a letter first:
+An exponent can be a fraction. Type `:power2/3` to raise 2/3:
 
-    pfm> let t = 2/3
-    pfm> 8ᵗ
+    pfm> 8²ᐟ³
     4
 
-For one that changes, such as the -x²/2 in the bell curve, use a function: after `let p(t) = eᵗ`, write `p(-x²/2)`.
+Nothing raised can be raised again. For an exponent such as the -x²/2 in the bell curve, use a function: after `let p(t) = eᵗ`, write `p(-x²/2)`.
 
 Some numbers have no exact form to write. The sine of 1 is one, and pfm gives the decimal alone:
 
@@ -1237,7 +1236,7 @@ You do not have to know pfm's name for a symbol, because most have several. `:ti
 
 ### 8.2 Raised and Lowered Text
 
-`:power` raises what you type right after it. `:power10` gives ¹⁰, and `:powern-1` gives ⁿ⁻¹. The menu shows the result as you type, and Enter takes it.
+`:power` raises what you type right after it. `:power10` gives ¹⁰, `:powern-1` gives ⁿ⁻¹, and `:power1/3` gives ¹ᐟ³. The menu shows the result as you type, and Enter takes it.
 
 `:sub` lowers what you type in the same way. After a Σ, a Π, or a sequence, `:subi=0` gives ᵢ₌₀. After `log`, `:sub2` gives the base in log₂. After a letter, `:sub1` gives the ₁ in x₁.
 
