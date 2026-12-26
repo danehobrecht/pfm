@@ -95,16 +95,17 @@ https://danehobrecht.github.io/pfm
 `
 }
 
-// table shows each symbol with its name, in as many columns as fit.
+// table shows each symbol in listed with its name, in as many columns as fit.
 func table() string {
-	const column = 16 // the longest name, threequarters, with its symbol and a space
+	const column = 16 // the longest name, rightceiling, with its symbol and two spaces
+	names := listed()
 	across := max(1, (graphWidth+1)/column)
 	text, line := "", ""
-	for i, name := range palette {
+	for i, name := range names {
 		sym, _ := symbol(name)
 		cell := visible(sym) + " " + name
 		line += cell + strings.Repeat(" ", column-wide(cell))
-		if (i+1)%across == 0 || i == len(palette)-1 {
+		if (i+1)%across == 0 || i == len(names)-1 {
 			text += strings.TrimRight(line, " ") + "\n"
 			line = ""
 		}

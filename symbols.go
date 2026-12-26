@@ -6,6 +6,7 @@ import (
 	"slices"
 	"sort"
 	"strings"
+	"unicode/utf8"
 )
 
 // families lists every symbol pfm reads, by name, in the order a book brings
@@ -38,6 +39,16 @@ var families = [][]string{
 
 // palette is every name in families, in order.
 var palette = slices.Concat(families...)
+
+// listed returns the names that the help and the page's buttons show: those of symbols
+// that are not on the keyboard, but for fractions such as ½, since 1/2 is quicker to type.
+func listed() []string {
+	return slices.DeleteFunc(slices.Clone(palette), func(name string) bool {
+		sym, _ := symbol(name)
+		r, _ := utf8.DecodeRuneInString(sym)
+		return r < utf8.RuneSelf || fractions[r] != ""
+	})
+}
 
 // visible returns sym so it can be seen alone: the repeat bar, which goes over
 // the digit before it, is shown over a dotted circle, as books show it.

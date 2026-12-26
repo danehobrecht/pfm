@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"strings"
 	"syscall/js"
-	"unicode/utf8"
 )
 
 // A page is a program running on a web page, with the prompt after it.
@@ -74,14 +73,14 @@ func main() {
 	select {}
 }
 
-// buttons returns every symbol that is not on the keyboard, for the page's buttons.
+// buttons returns the symbols in listed, for the page's buttons.
 // Each is what the button shows, what it types, and the name of the symbol.
 func buttons() []any {
 	var list []any
 	add := func(sym, types, name string) { list = append(list, []any{visible(sym), types, name}) }
-	for _, name := range palette {
+	for _, name := range listed() {
 		switch sym := shortcodes[name]; {
-		case name == "base2" || sym != "" && sym[0] < utf8.RuneSelf:
+		case name == "base2":
 		case sym == "Σ" || sym == "Π":
 			add(sym, sym+"ₖ₌₁ⁿ", name)
 		default:
