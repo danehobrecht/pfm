@@ -118,9 +118,61 @@ Compare these two lines:
 
 The first gives n a new value. The second has no `let`, so it is a question, and n is not changed by it.
 
-### 1.5 Functions
+### 1.5 Deciding
 
-`let` also defines a function, again as a book does:
+A program often has to choose. Take the distance of x from zero. It is x itself, unless x is negative, and then it is -x:
+
+    pfm> let x = -7
+    pfm> x if x ≥ 0, -x otherwise
+    7
+
+What follows the `if` is a condition, which is a question like those in Section 1.3. If the answer is `true`, pfm uses what is before the `if`. If not, it goes on to what is after the comma, and `otherwise` means just what it says. Here -7 ≥ 0 is false, so the result is -x, which is 7.
+
+Give x another value, and ask again. You need not type the line over, since the up arrow brings it back:
+
+    pfm> let x = 5
+    pfm> x if x ≥ 0, -x otherwise
+    5
+
+This time the condition is true, and the result is x.
+
+There can be as many cases as you need. pfm takes them from left to right, and uses the first one whose condition is true. This line gives the sign of a number:
+
+    pfm> 1 if x > 0, 0 if x = 0, -1 otherwise
+    1
+
+A book stacks the cases beside a tall brace. pfm puts them on one line, with commas between.
+
+**Exercise 1-4.** Give a and b any values you like. Then write a line that gives the larger of the two. What does it do when they are equal?
+
+### 1.6 Repeating
+
+A program also has to repeat. The simplest way is an old friend. To add up the numbers from 1 to 100, write
+
+    pfm> Σₖ₌₁¹⁰⁰ k
+    5050
+
+To type this, choose `:sum`. Then type `:subk=1` for the small k = 1 below, and `:power100` for the small 100 above, with Enter after each.
+
+pfm works out what follows the Σ for every k from 1 to 100, and adds up the results. What follows can be anything, and it can have cases. That makes a sum a good way to count: add 1 for each thing that you want to count, and 0 for everything else. Here is how many numbers divide 91:
+
+    pfm> let n = 91
+    pfm> Σₖ₌₁ⁿ (1 if n/k ∈ ℤ, 0 otherwise)
+    4
+
+pfm asked the question from Section 1.3 of every number from 1 to 91. The four that divide it are 1, 7, 13, and 91. Now try 97:
+
+    pfm> let n = 97
+    pfm> Σₖ₌₁ⁿ (1 if n/k ∈ ℤ, 0 otherwise)
+    2
+
+Only two numbers divide 97, and they must be 1 and 97. A number with exactly two divisors is called prime. So we have a way to find out whether a number is prime, and it takes nothing but a question, a choice, and a sum.
+
+**Exercise 1-5.** Add up the odd numbers from 1 to 99. Try some other odd numbers in place of 99. What do you notice about the answers?
+
+### 1.7 Functions
+
+It is a nuisance to change n and go back for the same line every time we want to test another number. It would be better to give the line a name. `let` does this too, again as a book does. Here is a simple one first:
 
     pfm> let f(x) = 2x + 1
     pfm> f(5)
@@ -128,47 +180,38 @@ The first gives n a new value. The second has no `let`, so it is a question, and
     pfm> f(f(5))
     23
 
-f(5) puts 5 in place of x, and works out 2 × 5 + 1.
+f is a function. f(5) puts 5 in place of x, and works out 2 × 5 + 1.
+
+A function can decide and repeat like any other line, and its name may be a whole word. A good name says what the function does. These are the lines from the last two sections:
+
+    pfm> let size(x) = x if x ≥ 0, -x otherwise
+    pfm> size(-7)
+    7
+    pfm> let prime(n) = Σₖ₌₁ⁿ (1 if n/k ∈ ℤ, 0 otherwise) = 2
+    pfm> prime(91)
+    false
+    pfm> prime(97)
+    true
+
+`size` is what a book calls a definition by cases. In `prime`, the first `=` belongs to the `let`. The last one asks a question: is the number of divisors 2? So what the function works out is not a number, but `true` or `false`.
 
 This small step is where arithmetic turns into programming. Once a function is defined, it is a new word in the language, and you can use it as if it had always been there. A program is mostly a list of such definitions, each one built from those before it.
 
-A function may take more than one value, and its name may be a whole word. A good name says what the function does:
+A function may take more than one value:
 
     pfm> let divides(d, n) = n/d ∈ ℤ
     pfm> divides(7, 91)
     true
-    pfm> divides(7, 97)
-    false
 
-What a function works out need not be a number. This one answers a question, with `true` or `false`.
+**Exercise 1-6.** Define `hyp(a, b)`, the longest side of a right triangle whose short sides are a and b.
 
-**Exercise 1-4.** Define `hyp(a, b)`, the longest side of a right triangle whose short sides are a and b.
+**Exercise 1-7.** Define `larger(a, b)` from your line in Exercise 1-4.
 
-### 1.6 Cases
+### 1.8 Functions That Use Themselves
 
-A program often has to choose. In mathematics the choice is made with a definition by cases. Here is the distance of x from zero:
+`prime` works harder than it needs to. It tries every number up to 91, though it could have stopped at 7. By hand, you would try 2, then 3, then 4, and so on, only until something divides 91. If the first number to do so is 91 itself, then 91 is prime.
 
-    pfm> let size(x) = x if x ≥ 0, -x otherwise
-    pfm> size(7)
-    7
-    pfm> size(-7)
-    7
-
-A book stacks the cases beside a tall brace. pfm puts them on one line, with commas between. It takes them from left to right, and uses the first one whose condition is true. If none is, it uses the one marked `otherwise`.
-
-There can be as many cases as you need:
-
-    pfm> let sign(x) = 1 if x > 0, 0 if x = 0, -1 otherwise
-    pfm> sign(-7)
-    -1
-
-**Exercise 1-5.** Define `larger(a, b)`, the larger of two numbers.
-
-### 1.7 Repeating
-
-We are ready to look for prime numbers. A number is prime if nothing divides it but 1 and itself. To find out by hand whether 91 is prime, you would try 2, then 3, then 4, and so on, until something divides it. If the first number to do so is 91 itself, then 91 is prime.
-
-So we want a function that finds the smallest divisor of n. It must know which number to try, and we will call that d. If d divides n, we are finished, and the answer is d. If not, we should do the same thing with d + 1. That can be written just as it is said:
+A sum will not do for this, since you have to say in advance where it stops. What we want is a function that looks for the smallest divisor of n, and stops when it finds it. It must know which number to try, and we will call that d. If d divides n, we are finished, and the answer is d. If not, we should do the same thing with d + 1. That can be written just as it is said:
 
     pfm> let smallest(n, d) = d if n/d ∈ ℤ, smallest(n, d + 1) otherwise
     pfm> smallest(91, 2)
@@ -178,9 +221,9 @@ So we want a function that finds the smallest divisor of n. It must know which n
 
 `smallest` is defined in terms of itself. This may look like a circle, but it is not one, as you can see by following it. smallest(91, 2) is smallest(91, 3), because 2 does not divide 91. That is smallest(91, 4), and so on up to smallest(91, 7). There 7 divides 91, so the first case applies, and the answer is 7.
 
-A function that uses itself is called recursive, and it is the main way to repeat something in pfm. It needs a case that stops, and each step must bring it closer to stopping. Without that it would go on forever. pfm gives up after a while, and says `recursion too deep`.
+A function that uses itself is called recursive, and it is how to repeat something in pfm when you do not know how many times it will take. It needs a case that stops, and each step must bring it closer to stopping. Without that it would go on forever. pfm gives up after a while, and says `recursion too deep`.
 
-Now a prime is a number whose smallest divisor is itself:
+Now a prime is a number whose smallest divisor is itself, so we can define `prime` again:
 
     pfm> let prime(n) = smallest(n, 2) = n
     pfm> prime(91)
@@ -188,14 +231,12 @@ Now a prime is a number whose smallest divisor is itself:
     pfm> prime(97)
     true
 
-The first `=` in that definition belongs to the `let`. The second asks a question, and the answer is the value of the function.
-
 It is wise to try a new function at its edges, where mistakes like to hide. The smallest n is 1:
 
     pfm> prime(1)
     recursion too deep
 
-We started at 2, and nothing from 2 up divides 1, so the function never stops. By definition 1 is not a prime. It needs a case of its own:
+We started at 2, and nothing from 2 up divides 1, so the function never stops. But 1 has only one divisor, so it is not a prime. It needs a case of its own:
 
     pfm> let prime(n) = false if n = 1, smallest(n, 2) = n otherwise
     pfm> prime(1)
@@ -203,11 +244,11 @@ We started at 2, and nothing from 2 up divides 1, so the function never stops. B
     pfm> prime(2)
     true
 
-**Exercise 1-6.** n! is the product of the whole numbers from 1 to n. Since n! is n × (n - 1)!, it can be defined in terms of itself. Define `fact(n)`.
+**Exercise 1-8.** n! is the product of the whole numbers from 1 to n. Since n! is n × (n - 1)!, it can be defined in terms of itself. Define `fact(n)`.
 
-**Exercise 1-7.** The Fibonacci numbers begin 0, 1, and each one after that is the sum of the two before it. Define `fib(n)`, and find `fib(100)`.
+**Exercise 1-9.** The Fibonacci numbers begin 0, 1, and each one after that is the sum of the two before it. Define `fib(n)`, and find `fib(100)`.
 
-### 1.8 A Program in a File
+### 1.9 A Program in a File
 
 The prompt forgets your definitions when you leave. To keep them, put them in a file. Any editor that saves plain text will do. The name of the file should end in `.pfm`. This one is `prime.pfm`:
 
@@ -232,20 +273,13 @@ This is the program that we set out to write in the Preface. It is four lines lo
 
 The menu of symbols opens at the prompt, and in the editor vim once you have set it up, as Chapter 8 shows. Other editors do not have it. There you can type the whole name of a symbol, with a colon at each end, as in `let n :in: :naturals:`. pfm reads it as the symbol.
 
-**Exercise 1-8.** What does the program do if you answer `1/2`? What if you answer `0`?
+**Exercise 1-10.** What does the program do if you answer `1/2`? What if you answer `0`?
 
-**Exercise 1-9.** Start with a whole number. If it is even, halve it. If it is odd, multiply it by 3 and add 1. Do this until you reach 1. Write a program that asks for the number and prints how many steps it takes. Try 27. No one has proved that every number gets to 1.
+**Exercise 1-11.** Start with a whole number. If it is even, halve it. If it is odd, multiply it by 3 and add 1. Do this until you reach 1. Write a program that asks for the number and prints how many steps it takes. Try 27. No one has proved that every number gets to 1.
 
-### 1.9 Sums
+### 1.10 Building on What You Have
 
-There is one more way to repeat, and it is an old friend. To add up the numbers from 1 to 100, write
-
-    pfm> Σₖ₌₁¹⁰⁰ k
-    5050
-
-To type this, choose `:sum`. Then type `:subk=1` for the small k = 1 below, and `:power100` for the small 100 above, with Enter after each.
-
-pfm works out what follows the Σ for every k from 1 to 100, and adds up the results. What follows can be anything, and it can have cases. That makes a sum a good way to count: add 1 for each thing that you want to count, and 0 for everything else. Here is the number of primes up to 100:
+A function that you have written can go wherever pfm's own symbols can. Put `prime` inside a sum, and you can count the primes up to 100, just as we counted divisors:
 
     pfm> let smallest(n, d) = d if n/d ∈ ℤ, smallest(n, d + 1) otherwise
     pfm> let prime(n) = false if n = 1, smallest(n, 2) = n otherwise
@@ -254,9 +288,9 @@ pfm works out what follows the Σ for every k from 1 to 100, and adds up the res
 
 Look at what that line is made of. It uses `prime`, which uses `smallest`, which uses nothing but division and ∈. We wrote each one, tried it, and then used it without thinking about how it works. All programs are written this way, including very large ones.
 
-You have now seen the core of pfm: numbers, names, functions, cases, repeating, files, and sums. A great deal can be done with these alone, and it would be a good idea to stop here for a while and do some of it. The rest of this guide fills in the details.
+You have now seen the core of pfm: numbers, names, deciding, repeating, functions, and files. A great deal can be done with these alone, and it would be a good idea to stop here for a while and do some of it. The rest of this guide fills in the details.
 
-**Exercise 1-10.** Add up the divisors of n that are less than n. A number that is equal to this sum is called perfect, and 6 is the first, since 6 = 1 + 2 + 3. Find the next.
+**Exercise 1-12.** Add up the divisors of n that are less than n. A number that is equal to this sum is called perfect, and 6 is the first, since 6 = 1 + 2 + 3. Find the next.
 
 ## Chapter 2: Numbers
 
@@ -656,7 +690,7 @@ If the letter and its set come after the colon, what is before it is worked out 
     pfm> {n² : n ∈ {1, …, 6}}
     {1, 4, 9, 16, 25, 36}
 
-**Exercise 4-1.** How many primes are there up to 1000? Compare your line with the sum in Section 1.9.
+**Exercise 4-1.** How many primes are there up to 1000? Compare your line with the sum in Section 1.10.
 
 **Exercise 4-2.** Find the set of remainders when a square is divided by 4. What does it tell you about 1000003, which leaves a remainder of 3?
 
@@ -714,6 +748,18 @@ The parentheses are needed. As with sets, pfm will not guess what P ∧ Q ∨ R 
 
     pfm> 1 = 2 ⇒ 2 = 3
     true
+
+⇔ can surprise you in the same way. It asks whether two conditions agree, and two that are both false do agree:
+
+    pfm> let x = 0
+    pfm> let y = 0
+    pfm> x = 1 ⇔ y = 1
+    true
+    pfm> let y = 1
+    pfm> x = 1 ⇔ y = 1
+    false
+
+None of these signs makes a choice. They join conditions into a new condition, which is `true` or `false` like any other. To choose, put it after an `if`.
 
 pfm works from left to right, and stops when it knows the answer. So a condition may protect the one after it. Here nothing is divided by 0:
 
@@ -818,7 +864,7 @@ A function can also have letters that are left open:
     pfm> q(2)
     2b + c + 12
 
-**Exercise 5-1.** Multiply out (a + b)⁵. Where have you seen the numbers in it? Compare them with C(5, k) for k from 0 to 5.
+**Exercise 5-1.** Multiply out (a + b)⁵. Where have you seen the numbers in it? Compare them with C(5, k) for k from 0 to 5. C is in Section 7.1.
 
 ### 5.2 Equations
 
