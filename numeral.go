@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"math/big"
+	"regexp"
 	"slices"
 	"strings"
 	"unicode"
@@ -133,6 +134,23 @@ func based(rs []rune, i int) (token, int, error) {
 		return token{}, i, nil // A₁ is a name, and 2A₁ is 2 × A₁
 	}
 	return token{kind: tNum, text: string(rs[i:k]), num: x, place: place}, k, err
+}
+
+var inSmall = regexp.MustCompile(`[0-9A-Za-z]+(\.[0-9A-Za-z]+)?[₀-₉]+`)
+
+// capitals adds to err, for a name with no value, how to write a number such as 1f₁₆ that is in line.
+// Small letters are not digits, since 2a₁₆ is 2 × a₁₆.
+func capitals(line string, err error) error {
+	if !errors.As(err, new(undefined)) {
+		return err
+	}
+	for _, small := range inSmall.FindAllString(line, -1) {
+		large := strings.ToUpper(small)
+		if _, end, e := based([]rune(large), 0); large != small && end > 0 && e == nil {
+			return fmt.Errorf("%w; for digits above 9, use capitals: %s", err, large)
+		}
+	}
+	return err
 }
 
 func isBaseDigit(r rune) bool { return isDigit(r) || 'A' <= r && r <= 'Z' }

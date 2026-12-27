@@ -32,7 +32,7 @@ func statement(line string, e *env) (string, error) {
 	p := &parser{toks: toks, env: e}
 	if p.isWord("let") {
 		p.next()
-		return "", p.let()
+		return "", capitals(line, p.let())
 	}
 	if p.isGraph() {
 		return p.graph()
@@ -43,7 +43,8 @@ func statement(line string, e *env) (string, error) {
 	}
 	n, err := p.line()
 	if err != nil {
-		return p.algebra(err)
+		s, err := p.algebra(err)
+		return s, capitals(line, err)
 	}
 	if n.isInduction() {
 		return newCalc(p.env).prove(n)

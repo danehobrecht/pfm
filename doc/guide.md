@@ -481,7 +481,7 @@ A colon with a space on each side makes a ratio, in lowest terms:
     pfm> (-7) mod 3
     2
 
-A small number below the line is a base. Type `:sub2` for ₂, and any other base the same way:
+A small number below the line is a base. Type `:sub2` for ₂, and any other base the same way. The digits above 9 are capital letters, since a₁₆ is a name:
 
     pfm> 1011₂
     11
