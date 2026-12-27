@@ -2,7 +2,7 @@
 " The menu narrows as you type, as :su for Σ sum. Enter or Tab inserts the
 " symbol; the arrows choose another. A row ending in … needs a value: Enter
 " opens it, then Enter again takes the default, dim, or type just the value,
-" as 0 after sub for ₖ₌₀. A space or a second colon closes the menu.
+" as 0 after sub for ₀. A space or a second colon closes the menu.
 
 if exists('b:did_ftplugin')
   finish
@@ -56,17 +56,17 @@ function! s:menu() abort
     endif
     return
   endif
-  let items = s:matches(m[3], m[1] . m[2] =~# '\(^\|\A\)log$')
+  let items = s:matches(m[3])
   call complete(col('.') - len(m[3]) - 1, items)
 endfunction
 
-" s:make writes a value as a power, sub, or base makes it: power n-1 is ⁿ⁻¹.
+" s:make writes a value as a power or sub makes it: power n-1 is ⁿ⁻¹.
 " It returns '' if a character cannot be written that way.
 function! s:make(name, value) abort
   let map = a:name ==# 'power' ? s:raise : s:lower
   let out = ''
   for c in split(a:value, '\zs')
-    if !has_key(map, c) || (a:name ==# 'base' && c !~# '\d')
+    if !has_key(map, c)
       return ''
     endif
     let out .= map[c]
@@ -84,19 +84,15 @@ endfunction
 
 " s:matches lists the rows for the name typed so far, in the prompt's order.
 " A row that needs a value comes first once its name is typed: sub shows its
-" default, ₖ₌₁, dim, and sub0 shows ₖ₌₀, though a name like subtract, for subt,
+" default, ₂, dim, and sub0 shows ₀, though a name like subtract, for subt,
 " goes before it, and so does subscript, for subs. Then come names that start
 " with what was typed, then rows that need a value and start with it, as sub…
 " for su, then names that contain it.
 " Each symbol shows once, by its first name to match.
-" Just after log, sub makes a base: log₂.
-function! s:matches(typed, log) abort
+function! s:matches(typed) abort
   let [now, open, off] = [[], [], []]
   for [value, names] in s:fills
     let kind = names[0]
-    if kind ==# 'sub' && a:log
-      let [kind, value] = ['base', '2']
-    endif
     let ex = s:make(kind, value)
     " The longest name that starts what was typed, and the first that it starts.
     let name = ''
@@ -120,9 +116,6 @@ function! s:matches(typed, log) abort
       continue
     endif
     let v = a:typed[len(name):]
-    if kind ==# 'sub' && v !~# '='
-      let v = 'k=' . v
-    endif
     let sym = s:make(kind, v)
     if sym !=# ''
       call add(now, s:item(sym, name . '…', sym, 0))

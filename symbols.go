@@ -31,7 +31,6 @@ var families = [][]string{
 		"threefifths", "fourfifths", "sixth", "fivesixths", "seventh", "eighth", "threeeighths",
 		"fiveeighths", "seveneighths", "ninth", "tenth"},
 	{"leftparen", "rightparen", "comma", "point", "ratio", "repeat"},
-	{"base2"},
 	{"alpha", "beta", "gamma", "delta", "epsilon", "zeta", "eta", "theta", "iota", "kappa",
 		"lambda", "mu", "nu", "xi", "pi", "rho", "sigma", "tau", "upsilon", "phi", "chi", "psi", "omega"},
 	{"Gamma", "Delta", "Theta", "Lambda", "Xi", "Phi", "Psi", "Omega"},

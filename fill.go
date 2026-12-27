@@ -12,8 +12,7 @@ type fill struct {
 
 var fills = []fill{
 	{[]string{"power", "superscript", "exponent"}, "n", power, "powers like :power2: or :power-1:"},
-	{[]string{"sub", "subscript"}, "k=1", lowered, "limits like :subk=1:"},
-	{[]string{"base"}, "2", base, "bases like :base2: or :base16:"},
+	{[]string{"sub", "subscript", "base"}, "2", lowered, "subscripts like :sub2: or :subk=1:"},
 }
 
 // cut splits name into the longest of f's names that starts it and the value after.
@@ -30,15 +29,13 @@ func power(n string) (string, bool) {
 	if strings.Trim(n, "-0123456789") != "" {
 		return superscript(n)
 	}
-	return script(n, sups, true)
+	return raisedNumber(n)
 }
 
-func base(n string) (string, bool) { return script(n, subs, false) }
-
-// script writes the number n with the given digits, such as superscripts.
-func script(n string, digits []rune, signed bool) (string, bool) {
+// raisedNumber writes the number n in superscript.
+func raisedNumber(n string) (string, bool) {
 	var b strings.Builder
-	if m, ok := strings.CutPrefix(n, "-"); ok && signed {
+	if m, ok := strings.CutPrefix(n, "-"); ok {
 		b.WriteRune('⁻')
 		n = m
 	}
@@ -49,7 +46,7 @@ func script(n string, digits []rune, signed bool) (string, bool) {
 		if c < '0' || c > '9' {
 			return "", false
 		}
-		b.WriteRune(digits[c-'0'])
+		b.WriteRune(sups[c-'0'])
 	}
 	return b.String(), true
 }
@@ -76,7 +73,7 @@ func superscript(n string) (string, bool) {
 	return b.String(), true
 }
 
-// lowered writes a limit, such as k=1, in subscript: ₖ₌₁.
+// lowered writes a number, or a limit such as k=1, in subscript: ₂, ₖ₌₁.
 func lowered(n string) (string, bool) {
 	var b strings.Builder
 	for _, c := range n {

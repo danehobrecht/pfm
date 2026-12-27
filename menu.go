@@ -35,11 +35,7 @@ func menuAt(line []rune, pos int) *menu {
 	if k := nameStart(line, colon); k > 0 && k < colon && line[k-1] == ':' {
 		return nil // a closing colon, as in :sum:, opens no menu
 	}
-	j := colon
-	for j > 0 && isLetter(line[j-1]) {
-		j--
-	}
-	items := matches(string(line[i:pos]), string(line[j:colon]) == "log")
+	items := matches(string(line[i:pos]))
 	if len(items) == 0 {
 		return nil
 	}
@@ -59,16 +55,15 @@ func isMenuName(r rune) bool {
 }
 
 // matches returns the rows for the name typed so far. A row that needs a value
-// comes first once its name is typed: sub shows its default, ₖ₌₁, dim, and sub0
-// shows ₖ₌₀, though a name like subtract, for subt, or subscript, for subs, goes
+// comes first once its name is typed: sub shows its default, ₂, dim, and sub0
+// shows ₀, though a name like subtract, for subt, or subscript, for subs, goes
 // before it. Then come names that start with what was typed, then rows that need
 // a value and start with it, as sub… for su, then names that contain it.
 // Each symbol shows once, by its first name to match.
-// Just after log, sub makes a base: log₂.
-func matches(typed string, log bool) []item {
+func matches(typed string) []item {
 	var now, open, off []item
 	for _, f := range fills {
-		n, o, x := f.rows(typed, log)
+		n, o, x := f.rows(typed)
 		now, open, off = append(now, n...), append(open, o...), append(off, x...)
 	}
 	seen := map[string]bool{}
@@ -82,11 +77,7 @@ func matches(typed string, log bool) []item {
 
 // rows returns the rows of a fill for the name typed so far: now when its whole
 // name is typed, open when only the start is, and off when the value after the name cannot be written.
-func (f fill) rows(typed string, log bool) (now, open, off []item) {
-	sub := f.names[0] == "sub"
-	if sub && log {
-		f.value, f.write = "2", base
-	}
+func (f fill) rows(typed string) (now, open, off []item) {
 	ex, _ := f.write(f.value)
 	name, v, ok := f.cut(typed)
 	if ok && v == "" {
@@ -98,9 +89,6 @@ func (f fill) rows(typed string, log bool) (now, open, off []item) {
 	}
 	if !ok {
 		return nil, open, nil
-	}
-	if sub && !log && !strings.Contains(v, "=") {
-		v = "k=" + v // the letter is k unless another is given, as in i=0
 	}
 	if s, ok := f.write(v); ok {
 		now = []item{{sym: s, name: name + "…"}}

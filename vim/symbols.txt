@@ -73,7 +73,6 @@ sym , comma
 sym . point
 sym : ratio
 sym ̅ repeat
-sym ₂ base2
 sym α alpha
 sym β beta
 sym γ gamma
@@ -275,8 +274,7 @@ sym ≠ unequal
 sym | verticalbar
 sym ̅ vinculum
 fill n power superscript exponent
-fill k=1 sub subscript
-fill 2 base
+fill 2 sub subscript base
 raise 2 ²
 raise 3 ³
 raise 1 ¹

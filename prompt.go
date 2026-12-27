@@ -114,7 +114,7 @@ https://danehobrecht.github.io/pfm
 // table shows each symbol in listed with its name, in as many columns as fit.
 func table() string {
 	const column = 16 // the longest name, approximately, with its symbol and a space
-	names := listed()
+	names := append(listed(), "sub2")
 	across := max(1, (graphWidth+1)/column)
 	text, line := "", ""
 	for i, name := range names {

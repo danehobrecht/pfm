@@ -119,7 +119,7 @@ var numberCases = []testCase{
 	{"2:power:", "", "line 1: :power: is not a known symbol; write powers like :power2: or :power-1:"},
 	{"1 :foo: 2", "", "line 1: :foo: is not a known symbol; for a ratio, put spaces around each colon, like a : b"},
 	{"3 :: 4", "", "line 1: : needs something after it"},
-	{"2:base:", "", "line 1: :base: is not a known symbol; write bases like :base2: or :base16:"},
+	{"2:base:", "", "line 1: :base: is not a known symbol; write subscripts like :sub2: or :subk=1:"},
 	{"?", "", "line 1: ? works alone at the pfm> prompt, for help"},
 	{"2 + ?", "", "line 1: ? works alone at the pfm> prompt, for help"},
 

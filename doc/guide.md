@@ -154,7 +154,7 @@ A program also has to repeat. The simplest way is an old friend. To add up the n
 
 To type this, choose `:sum`. Then type `:subk=1` for the small k = 1 below, and `:power100` for the small 100 above, with Enter after each.
 
-pfm works out what follows the Σ for every k from 1 to 100, and adds up the results. What follows can be anything, and it can have cases. That makes a sum a good way to count: add 1 for each thing that you want to count, and 0 for everything else. Here is how many numbers divide 91:
+The k is the letter that counts. It could as well be i or n. pfm works out what follows the Σ for every k from 1 to 100, and adds up the results. What follows can be anything, and it can have cases. That makes a sum a good way to count: add 1 for each thing that you want to count, and 0 for everything else. Here is how many numbers divide 91:
 
     pfm> let n = 91
     pfm> Σₖ₌₁ⁿ (1 if n/k ∈ ℤ, 0 otherwise)
@@ -481,7 +481,7 @@ A colon with a space on each side makes a ratio, in lowest terms:
     pfm> (-7) mod 3
     2
 
-A small number below the line is a base. Type `:base2` for ₂, and any other base the same way:
+A small number below the line is a base. Type `:sub2` for ₂, and any other base the same way:
 
     pfm> 1011₂
     11
@@ -1355,7 +1355,7 @@ You do not have to know pfm's name for a symbol, because most have several. `:ti
 
 `:power` raises what you type right after it. `:power10` gives ¹⁰, `:powern-1` gives ⁿ⁻¹, and `:power1/3` gives ¹ᐟ³. The menu shows the result as you type, and Enter takes it.
 
-`:sub` lowers what you type in the same way. After a Σ, a Π, or a sequence, `:subi=0` gives ᵢ₌₀. After `log`, `:sub2` gives the base in log₂. After a letter, `:sub1` gives the ₁ in x₁.
+`:sub` lowers what you type in the same way. `:sub2` gives ₂, as in x₂, log₂, and 1011₂. `:subk=1` gives ₖ₌₁, which goes below a Σ.
 
 In the menu these two end in `…`, to show that they need a value. If you choose one from the menu before you have typed its whole name, type the value next.
 
@@ -1540,7 +1540,6 @@ Type a colon and any of these names. The menu needs only the start of one, such 
     .   point, decimal, decimalpoint, dot, period
     :   ratio, colon
     ◌̅   repeat, overline, repeating, vinculum
-    ₂   base2
     α   alpha
     β   beta
     γ   gamma
@@ -1573,5 +1572,4 @@ Type a colon and any of these names. The menu needs only the start of one, such 
     Ψ   Psi
     Ω   Omega
     ⁿ   power, superscript, exponent, then a value
-    ₖ₌₁ sub, subscript, then a value
-    ₂   base, then a value
+    ₂   sub, subscript, base, then a value

@@ -192,6 +192,6 @@ func fixed(m *big.Int, p int) string {
 
 // sup writes n in superscript digits: ⁻¹².
 func sup(n int) string {
-	s, _ := script(strconv.Itoa(n), sups, true)
+	s, _ := raisedNumber(strconv.Itoa(n))
 	return s
 }

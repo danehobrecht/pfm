@@ -79,18 +79,11 @@ func buttons() []any {
 	var list []any
 	add := func(sym, types, name string) { list = append(list, []any{visible(sym), types, name}) }
 	for _, name := range listed() {
-		switch sym := shortcodes[name]; {
-		case name == "base2":
-		case sym == "Σ" || sym == "Π":
+		switch sym := shortcodes[name]; sym {
+		case "Σ", "Π":
 			add(sym, sym+"ₖ₌₁ⁿ", name)
 		default:
 			add(sym, sym, name)
-		}
-		if name == "inverse" {
-			for _, n := range strings.Split("0 1 4 5 6 7 8 9 n", " ") {
-				sym, _ := power(n)
-				add(sym, sym, "power"+n)
-			}
 		}
 	}
 	return list

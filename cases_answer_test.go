@@ -163,7 +163,7 @@ var answerCases = []testCase{
 	{"let Π(x) = 5", "", "line 1: Π is built in"},
 	{"let ℕ = 5", "", "line 1: ℕ is built in"},
 	{":subk=1:", "", "line 1: ₖ belongs in the limits of Σ, Π, or a sequence, like Σₖ₌₁ⁿ k"},
-	{":subq=1:", "", "line 1: :subq=1: is not a known symbol; write limits like :subk=1:"},
+	{":subq=1:", "", "line 1: :subq=1: is not a known symbol; write subscripts like :sub2: or :subk=1:"},
 	{"let n ∈ ℕ", "", "line 1: n needs a value; run it from a file"},
 	{"exit", "", "line 1: exit works alone at the pfm> prompt"},
 	{"quit", "", "line 1: quit works alone at the pfm> prompt"},
