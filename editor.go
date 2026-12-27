@@ -61,7 +61,7 @@ func (ed *editor) line(prompt string) (string, bool) {
 		case l.menu != nil && l.choose(k):
 		case k == '\r' || k == '\n':
 			ed.leave(prompt, l, "")
-			ed.remember(string(l.line))
+			ed.remember(prompt, string(l.line))
 			return string(l.line), true
 		case k == 3: // Ctrl-C: start the line again
 			ed.leave(prompt, l, "^C")
@@ -79,9 +79,14 @@ func (ed *editor) leave(prompt string, l *entry, mark string) {
 }
 
 // remember adds a line to the history, unless it is blank or the same as the last.
-func (ed *editor) remember(s string) {
+// A line that goes on with the last is joined to it, so the arrows bring back the whole statement.
+func (ed *editor) remember(prompt, s string) {
 	n := len(ed.history)
-	if strings.TrimFunc(s, isBlank) != "" && (n == 0 || ed.history[n-1] != s) {
+	switch {
+	case strings.TrimFunc(s, isBlank) == "":
+	case prompt == morePrompt:
+		ed.history[n-1] = uncommented(ed.history[n-1]) + " " + s
+	case n == 0 || ed.history[n-1] != s:
 		ed.history = append(ed.history, s)
 	}
 }

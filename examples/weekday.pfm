@@ -1,5 +1,7 @@
 let z(m, d, y) = (d + ⌊13(m + 1)/5⌋ + y + ⌊y/4⌋ - ⌊y/100⌋ + ⌊y/400⌋) mod 7
-let weekday(m, d, y) = z(m + 12, d, y - 1) if m < 3, z(m, d, y) otherwise
+let weekday(m, d, y) =
+    z(m + 12, d, y - 1) if m < 3,
+    z(m, d, y) otherwise
 let m ∈ {1, …, 12}  # the month
 let d ∈ {1, …, 31}  # the day
 let y ∈ ℕ  # the year

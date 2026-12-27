@@ -4,6 +4,7 @@ sym × multiply
 sym ÷ divide
 sym = equals
 sym ≠ notequal
+sym ≈ approximately
 sym < lessthan
 sym > greaterthan
 sym ≤ lessequal
@@ -106,13 +107,16 @@ sym Ψ Psi
 sym Ω Omega
 sym Π Pi
 sym Σ Sigma
+sym ≈ about
 sym | abs
 sym | absolutevalue
 sym + add
 sym + addition
 sym ½ ahalf
 sym ∀ all
+sym ≈ almostequal
 sym … andsoon
+sym ≈ approximatelyequal
 sym ≥ atleast
 sym ≤ atmost
 sym ∈ belongsto
@@ -190,6 +194,7 @@ sym × multiplicationsign
 sym × multipliedby
 sym ℕ natural
 sym ℕ naturalnumbers
+sym ≈ nearly
 sym ¬ negation
 sym - negative
 sym ≥ nofewerthan
@@ -243,6 +248,7 @@ sym ⁻¹ reciprocal
 sym ̅ repeating
 sym ) rightparenthesis
 sym √ root
+sym ≈ roughly
 sym ⌊ rounddown
 sym ⌈ roundup
 sym ² secondpower

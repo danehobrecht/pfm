@@ -9,37 +9,6 @@ import (
 	"unicode/utf8"
 )
 
-// run reads statements from r, one per line, and writes each result to w.
-// It stops at the first error, which names the line and shows it.
-func run(r io.Reader, w io.Writer) error {
-	return runIn(newEnv(library), r, w)
-}
-
-// runIn is run, with names and functions kept in e.
-func runIn(e *env, r io.Reader, w io.Writer) error {
-	src, err := io.ReadAll(r)
-	if err != nil {
-		return err
-	}
-	for i, line := range strings.Split(string(src), "\n") {
-		line = strings.TrimFunc(line, isBlank)
-		if line == "" {
-			continue
-		}
-		s, err := statement(line, e)
-		if err != nil {
-			return fmt.Errorf("line %d: %v\n    %s", i+1, err, strings.ToValidUTF8(line, "�"))
-		}
-		if s == "" {
-			continue
-		}
-		if _, err := fmt.Fprintln(w, s); err != nil {
-			return err // as when the disk is full
-		}
-	}
-	return nil
-}
-
 // statement runs one line and returns what to print, or "" for a let.
 func statement(line string, e *env) (string, error) {
 	if slices.Contains(promptWords, line) {
@@ -48,8 +17,7 @@ func statement(line string, e *env) (string, error) {
 	if !utf8.ValidString(line) {
 		return "", errors.New("this line has characters that are not valid text; save the file as UTF-8")
 	}
-	line, note, _ := strings.Cut(line, "#")
-	line = strings.TrimFunc(line, isBlank)
+	line = uncommented(line)
 	if line == "" {
 		return "", nil
 	}
@@ -61,7 +29,7 @@ func statement(line string, e *env) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	p := &parser{toks: toks, env: e, note: strings.TrimFunc(note, isBlank)}
+	p := &parser{toks: toks, env: e}
 	if p.isWord("let") {
 		p.next()
 		return "", p.let()
@@ -229,9 +197,6 @@ func (p *parser) given(name string) error {
 	a := p.env.ask
 	if a == nil {
 		return fmt.Errorf("%s needs a value; run it from a file", name)
-	}
-	if a.out != nil && p.note != "" {
-		fmt.Fprintln(a.out, p.note)
 	}
 	for {
 		line, ok := a.in.read(name + " = ")

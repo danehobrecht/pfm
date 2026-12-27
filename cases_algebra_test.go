@@ -144,6 +144,10 @@ var algebraCases = []testCase{
 
 	// Comments, and more values
 	{"2 + 2 # four", "4\n", ""},
+	{"let f(x) =  # the sign\n\n    1 if x > 0,  # up\n# between\n\t0 if x = 0,\n    -1 otherwise\nf(-3)\n  f(2)", "-1\n1\n", ""},
+	{"1 + 1\nlet f(x) =\n    x if x > 0,\n    1/0 if\n2", "2\n", "line 2: if needs something after it"},
+	{"let f(x) =", "", "line 1: = needs something after it"},
+	{"{1,\n2}\n", "{1, 2}\n", ""},
 	{"# nothing here\n1", "1\n", ""},
 	{"max(1, 5, 3)\nmin(4, 2, 3)\ngcd(12, 18, 8)\nlcm(2, 3, 4)", "5\n2\n2\n12\n", ""},
 	{"max(1)", "", "line 1: max takes 2 values, not 1"},

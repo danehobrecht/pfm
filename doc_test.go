@@ -96,8 +96,10 @@ func TestGuide(t *testing.T) {
 				if program || strings.HasPrefix(block[0], "pfm> let ") && strings.Contains(block[0], "∈") {
 					ask = given.FindString(l)
 				}
-				if strings.HasPrefix(l, "pfm> ") {
-					ask = "pfm> "
+				for _, p := range []string{"pfm> ", morePrompt} {
+					if strings.HasPrefix(l, p) {
+						ask = p
+					}
 				}
 				switch {
 				case l == block[0] && program:

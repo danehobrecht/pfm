@@ -1,2 +1,3 @@
 let triangular(n) = n(n + 1)/2
 let P(n, r) = C(n, r) r!
+let round(x, d) = ⌊10ᵈx + 1/2⌋/10ᵈ if x ≥ 0, ⌈10ᵈx - 1/2⌉/10ᵈ otherwise

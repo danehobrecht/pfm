@@ -141,7 +141,7 @@ There can be as many cases as you need. pfm takes them from left to right, and u
     pfm> 1 if x > 0, 0 if x = 0, -1 otherwise
     1
 
-A book stacks the cases beside a tall brace. pfm puts them on one line, with commas between.
+A book stacks the cases beside a tall brace, one to a line. We will do the same in Section 1.7, when a choice is worth keeping.
 
 **Exercise 1-4.** Give a and b any values you like. Then write a line that gives the larger of the two. What does it do when they are equal?
 
@@ -182,18 +182,27 @@ It is a nuisance to change n and go back for the same line every time we want to
 
 f is a function. f(5) puts 5 in place of x, and works out 2 × 5 + 1.
 
-A function can decide and repeat like any other line, and its name may be a whole word. A good name says what the function does. These are the lines from the last two sections:
+A function can decide and repeat like any other line, and its name may be a whole word. A good name says what the function does. Here is the choice from Section 1.5. Type the first line, press Enter, and go on:
 
-    pfm> let size(x) = x if x ≥ 0, -x otherwise
+    pfm> let size(x) =
+    ...>     x if x ≥ 0,
+    ...>     -x otherwise
     pfm> size(-7)
     7
+
+This is what a book calls a definition by cases, and it is laid out as a book does it, with each case on a line of its own. When a `let` ends with `=`, pfm can see that there is more to come. It shows `...>` in place of `pfm>`, moves in a little, and waits for the next line. It does the same when a line ends with a comma. The last case has no comma, so the definition is finished. If you want to give up in the middle, press Enter on an empty line.
+
+pfm would read the definition just as well on one line, and that is how the up arrow brings it back. But people read programs too. With one case to a line, you can see at a glance how many there are, and what each one gives.
+
+A short choice inside a longer line is best left there, as in the sum that counts divisors:
+
     pfm> let prime(n) = Σₖ₌₁ⁿ (1 if n/k ∈ ℤ, 0 otherwise) = 2
     pfm> prime(91)
     false
     pfm> prime(97)
     true
 
-`size` is what a book calls a definition by cases. In `prime`, the first `=` belongs to the `let`. The last one asks a question: is the number of divisors 2? So what the function works out is not a number, but `true` or `false`.
+The first `=` belongs to the `let`. The last one asks a question: is the number of divisors 2? So what the function works out is not a number, but `true` or `false`.
 
 This small step is where arithmetic turns into programming. Once a function is defined, it is a new word in the language, and you can use it as if it had always been there. A program is mostly a list of such definitions, each one built from those before it.
 
@@ -213,7 +222,9 @@ A function may take more than one value:
 
 A sum will not do for this, since you have to say in advance where it stops. What we want is a function that looks for the smallest divisor of n, and stops when it finds it. It must know which number to try, and we will call that d. If d divides n, we are finished, and the answer is d. If not, we should do the same thing with d + 1. That can be written just as it is said:
 
-    pfm> let smallest(n, d) = d if n/d ∈ ℤ, smallest(n, d + 1) otherwise
+    pfm> let smallest(n, d) =
+    ...>     d if n/d ∈ ℤ,
+    ...>     smallest(n, d + 1) otherwise
     pfm> smallest(91, 2)
     7
     pfm> smallest(97, 2)
@@ -238,7 +249,9 @@ It is wise to try a new function at its edges, where mistakes like to hide. The 
 
 We started at 2, and nothing from 2 up divides 1, so the function never stops. But 1 has only one divisor, so it is not a prime. It needs a case of its own:
 
-    pfm> let prime(n) = false if n = 1, smallest(n, 2) = n otherwise
+    pfm> let prime(n) =
+    ...>     false if n = 1,
+    ...>     smallest(n, 2) = n otherwise
     pfm> prime(1)
     false
     pfm> prime(2)
@@ -252,14 +265,20 @@ We started at 2, and nothing from 2 up divides 1, so the function never stops. B
 
 The prompt forgets your definitions when you leave. To keep them, put them in a file. Any editor that saves plain text will do. The name of the file should end in `.pfm`. This one is `prime.pfm`:
 
-    let smallest(n, d) = d if n/d ∈ ℤ, smallest(n, d + 1) otherwise
-    let prime(n) = false if n = 1, smallest(n, 2) = n otherwise
+    let smallest(n, d) =
+        d if n/d ∈ ℤ,
+        smallest(n, d + 1) otherwise
+    let prime(n) =
+        false if n = 1,
+        smallest(n, 2) = n otherwise
     let n ∈ ℕ
     prime(n)
 
-pfm reads a file from top to bottom, just as if you had typed the lines at the prompt. On the web page, the box marked Program takes the place of the file. Type the lines there, and press Run.
+pfm reads a file from top to bottom. On the web page, the box marked Program takes the place of the file. Type the lines there, and press Run.
 
-The third line is new. We do not want a program that can only test 91. When a book wants to leave a value open, it says "let n be a natural number", and the reader may choose any one. `let n ∈ ℕ` says the same. ℕ is the set of natural numbers, 1, 2, 3, and so on, and the reader is whoever runs the program. When pfm comes to this line, it asks.
+The two functions are the ones from the last section, laid out as they were at the prompt. In a file you indent the cases yourself, with a tab or a few spaces, to show that they belong to the line above. pfm does not need this, but the reader does.
+
+The line `let n ∈ ℕ` is new. We do not want a program that can only test 91. When a book wants to leave a value open, it says "let n be a natural number", and the reader may choose any one. `let n ∈ ℕ` says the same. ℕ is the set of natural numbers, 1, 2, 3, and so on, and the reader is whoever runs the program. When pfm comes to this line, it asks.
 
 To run the program from a file, type `pfm` and the name of the file. Do this in the terminal, not at the prompt. We show the terminal with a `$`:
 
@@ -269,7 +288,7 @@ To run the program from a file, type `pfm` and the name of the file. Do this in 
 
 pfm printed `n = `, and we typed `91`. Run it again with another number, and it will tell you about that one.
 
-This is the program that we set out to write in the Preface. It is four lines long, and each of them is something that you might find in a book.
+This is the program that we set out to write in the Preface. It has two definitions, a question for the reader, and an answer, and each of them is something that you might find in a book.
 
 The menu of symbols opens at the prompt, and in the editor vim once you have set it up, as Chapter 8 shows. Other editors do not have it. There you can type the whole name of a symbol, with a colon at each end, as in `let n :in: :naturals:`. pfm reads it as the symbol.
 
@@ -281,8 +300,12 @@ The menu of symbols opens at the prompt, and in the editor vim once you have set
 
 A function that you have written can go wherever pfm's own symbols can. Put `prime` inside a sum, and you can count the primes up to 100, just as we counted divisors:
 
-    pfm> let smallest(n, d) = d if n/d ∈ ℤ, smallest(n, d + 1) otherwise
-    pfm> let prime(n) = false if n = 1, smallest(n, 2) = n otherwise
+    pfm> let smallest(n, d) =
+    ...>     d if n/d ∈ ℤ,
+    ...>     smallest(n, d + 1) otherwise
+    pfm> let prime(n) =
+    ...>     false if n = 1,
+    ...>     smallest(n, 2) = n otherwise
     pfm> Σₖ₌₁¹⁰⁰ (1 if prime(k), 0 otherwise)
     25
 
@@ -329,6 +352,13 @@ Only what you see is rounded. The number that pfm keeps is still 1/97:
 
     pfm> 1/97 × 97
     1
+
+When you want the rounded number itself, use `round`, and say how many places to keep:
+
+    pfm> round(1/97, 4)
+    103/10000 = 0.0103
+
+If the first digit dropped is 5 or more, the last digit kept goes up by 1.
 
 A very large or very small decimal is written with a power of 10:
 
@@ -386,7 +416,16 @@ The signs are = ≠ < > ≤ ≥, and the answer is `true` or `false`. The three 
     pfm> 1/3 = 0.3333333333
     false
 
-The last is false because ten 3s are not the same as 3s forever.
+The last is false because ten 3s are not the same as 3s forever. To ask whether two numbers are close, use ≈, which is `:approximately`. The digits that you write say how close. π rounds to 3.14 at two places, and to 3.1416 at four:
+
+    pfm> π ≈ 3.14
+    true
+    pfm> π ≈ 3.1416
+    true
+    pfm> π ≈ 3.15
+    false
+
+What comes after the ≈ must be a decimal, since a number like 22/7 does not say how many places you mean.
 
 Note that an `=` without `let` asks a question. It never changes a value. If x is 4, then `x = 5` is `false`, and x is still 4.
 
@@ -449,6 +488,11 @@ A small number below the line is a base. Type `:base2` for ₂, and any other ba
     pfm> FF₁₆
     255
 
+Few fractions come to an end in every base. 0.306 goes on forever in base 12, so a book rounds it. That calls for an ≈, which counts the places in whatever base you write:
+
+    pfm> 0.306 ≈ 0.3809₁₂
+    true
+
 **Exercise 2-3.** What is the last digit of 2¹⁰⁰? Let pfm find it, with one short line.
 
 ### 2.7 Names with a Number Below
@@ -470,7 +514,9 @@ x₁ is still one name, so x₁y₂ is x₁ × y₂. But a capital letter can al
 A condition is anything that is `true` or `false`. A comparison is one, and so is a question with ∈. A function that returns `true` or `false` is a condition with a name, and it can be used wherever a condition can:
 
     pfm> let even(n) = n/2 ∈ ℤ
-    pfm> let half(n) = n/2 if even(n), (n - 1)/2 otherwise
+    pfm> let half(n) =
+    ...>     n/2 if even(n),
+    ...>     (n - 1)/2 otherwise
     pfm> half(10)
     5
     pfm> half(7)
@@ -486,9 +532,21 @@ The chain is true when every link is. Section 4.4 shows how to join any conditio
 
 ### 3.2 Cases
 
-The cases of a definition are tried in order, and the first true one is used. You can put this to work. In the calendar, a year that divides by 4 is a leap year, except that a year that divides by 100 is not, except that a year that divides by 400 is. Put the last exception first:
+A definition by cases has this form:
 
-    pfm> let leap(y) = true if y/400 ∈ ℤ, false if y/100 ∈ ℤ, y/4 ∈ ℤ otherwise
+    let f(x) =
+        value if condition,
+        value if condition,
+        value otherwise
+
+There can be any number of cases. They are tried in order, from the top, and the first one whose condition is true gives the value. The rest are passed over. The `otherwise` at the bottom takes whatever is left.
+
+You can put the order to work. In the calendar, a year that divides by 4 is a leap year, except that a year that divides by 100 is not, except that a year that divides by 400 is. Put the last exception first:
+
+    pfm> let leap(y) =
+    ...>     true if y/400 ∈ ℤ,
+    ...>     false if y/100 ∈ ℤ,
+    ...>     y/4 ∈ ℤ otherwise
     pfm> leap(1900)
     false
     pfm> leap(2000)
@@ -512,7 +570,9 @@ It is usually better to find out than to get a wrong answer.
 
 The function `smallest` in Chapter 1 is a search. It looks at one number after another until it finds one with the property it wants. Many programs are built around a search, and they all have the same shape:
 
-    pfm> let smallest(n, d) = d if n/d ∈ ℤ, smallest(n, d + 1) otherwise
+    pfm> let smallest(n, d) =
+    ...>     d if n/d ∈ ℤ,
+    ...>     smallest(n, d + 1) otherwise
 
 Notice how it counts. Other languages keep a number in a variable, and change it as they go. In pfm, as in mathematics, a variable does not change while you are using it. Instead, the function begins again with a new value, d + 1.
 
@@ -523,7 +583,10 @@ This search has a weakness. If n is a large prime, it tries every number up to n
 
 A little thought will fix it. If n is a × b, then a and b cannot both be greater than √n. So if nothing up to √n divides n, nothing will until n itself, and we can stop:
 
-    pfm> let smallest(n, d) = n if d² > n, d if n/d ∈ ℤ, smallest(n, d + 1) otherwise
+    pfm> let smallest(n, d) =
+    ...>     n if d² > n,
+    ...>     d if n/d ∈ ℤ,
+    ...>     smallest(n, d + 1) otherwise
     pfm> smallest(1000003, 2)
     1000003
     pfm> smallest(2²⁹ - 1, 2)
@@ -541,7 +604,9 @@ The first search would have needed a million steps for 1000003. This one needs a
 
 A sequence is often given by its first term, and a rule that gets each term from the one before. Newton's method for √2 is one. Start with 1. Then average each term x with 2/x to get the next. As a program, `newton.pfm`, it is:
 
-    let x(n) = 1 if n = 0, (x(n - 1) + 2/x(n - 1))/2 otherwise
+    let x(n) =
+        1 if n = 0,
+        (x(n - 1) + 2/x(n - 1))/2 otherwise
     x(1)
     x(2)
     x(3)
@@ -590,7 +655,9 @@ Cases inside a sum choose what to add. This adds up the divisors of n that are l
 A sum and a search work well together. A perfect number is equal to the sum of its smaller divisors, so this program, `perfect.pfm`, finds the first perfect number that is at least n:
 
     let s(n) = Σₖ₌₁ⁿ⁻¹ (k if n/k ∈ ℤ, 0 otherwise)
-    let perfect(n) = n if s(n) = n, perfect(n + 1) otherwise
+    let perfect(n) =
+        n if s(n) = n,
+        perfect(n + 1) otherwise
     let n ∈ ℕ
     perfect(n)
 
@@ -610,7 +677,9 @@ Both have limits, so that a mistake cannot run forever. pfm stops a line after a
 
 A recursive function need not go one at a time. To add up the digits of n, take off the last digit, and add it to the sum of the digits that are left. The last digit is `n mod 10`, which is the remainder when n is divided by 10. ⌊ ⌋ rounds down to a whole number, and is typed `:leftfloor` and `:rightfloor`.
 
-    pfm> let digits(n) = n if n < 10, n mod 10 + digits(⌊n/10⌋) otherwise
+    pfm> let digits(n) =
+    ...>     n if n < 10,
+    ...>     n mod 10 + digits(⌊n/10⌋) otherwise
     pfm> digits(1776)
     21
     pfm> digits(2¹⁰⁰)
@@ -816,7 +885,9 @@ A sequence is a list made by a rule. Put the rule in parentheses, and limits aft
 
 Type the limits as you do after a Σ: `:subn=1`, then `:power10`. The rule can be a function. These are the terms of Newton's sequence, from Section 3.4, which took a line each before:
 
-    pfm> let x(n) = 1 if n = 0, (x(n - 1) + 2/x(n - 1))/2 otherwise
+    pfm> let x(n) =
+    ...>     1 if n = 0,
+    ...>     (x(n - 1) + 2/x(n - 1))/2 otherwise
     pfm> (x(n))ₙ₌₁⁴
     (3/2, 17/12, 577/408, 665857/470832)
 
@@ -992,7 +1063,9 @@ Where a smooth curve is highest or lowest, its slope is 0. Suppose that you have
 Slopes also solve equations. In Section 3.4 we found √2 with a sequence of Newton's, in which each guess gave a better one. That was one case of a method that works for almost any function. Follow the slope down from the curve to 0, and you land closer to the solution than you began:
 
     pfm> let f(x) = x³ - x - 1
-    pfm> let x(n) = 1 if n = 0, x(n - 1) - f(x(n - 1))/f'(x(n - 1)) otherwise
+    pfm> let x(n) =
+    ...>     1 if n = 0,
+    ...>     x(n - 1) - f(x(n - 1))/f'(x(n - 1)) otherwise
     pfm> x(1)
     3/2 = 1.5
     pfm> x(2)
@@ -1082,7 +1155,7 @@ If the person presses Enter and types nothing, n is left open, as in Section 5.1
 
 So choose the set with care. If a program needs a whole number, say `let n ∈ ℕ`, and the rest of the program need not worry about 1/2. If it needs a month, say `let m ∈ {1, …, 12}`, and it need not worry about 13. Any set will do.
 
-It also helps to say what the letter is for. Anything after a `#` is a comment. It is for people, and pfm does not work it out. But when pfm asks for a value, it shows the comment on that line first. You will see this in the next section. Use a comment as well where a reader of your program might wonder what a line does, or why.
+It also helps to say what the letter is for. Anything after a `#` is a comment. It is for people who read the program, and pfm passes over it. Use one wherever a reader might wonder what a line does, or why.
 
 ### 6.3 Example: Savings
 
@@ -1096,11 +1169,8 @@ Our first longer program, `examples/savings.pfm`, finds the interest that saving
 `interest` comes with pfm, and Appendix A lists others like it. It is P(1 + r)ᵗ - P, the formula for compound interest.
 
     $ pfm examples/savings.pfm
-    the amount saved
     P = 1000
-    the rate for a year, like 5%
     r = 5%
-    how many years
     t = 3
     1261/8 = 157.625
 
@@ -1113,7 +1183,9 @@ The formula is the easy part. The last line is there because of people. One will
 On what day of the week was July 4, 1776? There is a formula for it, found by Christian Zeller in the 1880s. This is `examples/weekday.pfm`:
 
     let z(m, d, y) = (d + ⌊13(m + 1)/5⌋ + y + ⌊y/4⌋ - ⌊y/100⌋ + ⌊y/400⌋) mod 7
-    let weekday(m, d, y) = z(m + 12, d, y - 1) if m < 3, z(m, d, y) otherwise
+    let weekday(m, d, y) =
+        z(m + 12, d, y - 1) if m < 3,
+        z(m, d, y) otherwise
     let m ∈ {1, …, 12}  # the month
     let d ∈ {1, …, 31}  # the day
     let y ∈ ℕ  # the year
@@ -1122,11 +1194,8 @@ On what day of the week was July 4, 1776? There is a formula for it, found by Ch
 The answer is the number of the day: 1 for Sunday, 2 for Monday, and so on to 6 for Friday, with 0 for Saturday.
 
     $ pfm examples/weekday.pfm
-    the month
     m = 7
-    the day
     d = 4
-    the year
     y = 1776
     5
 
@@ -1188,13 +1257,13 @@ When pfm cannot read a line, it says why, and if it can, what to type instead:
     pfm> f(y) = 78y
     to define f, start with let: let f(y) = 78y
 
-Nothing is lost. Press the up arrow, fix the line, and press Enter. In a program, pfm stops at the line with the mistake, and prints the line and its number.
+Nothing is lost. Press the up arrow, fix the line, and press Enter. In a program, pfm stops at the line with the mistake, and prints the line and its number. For a definition on several lines, that is the number of the first.
 
 ## Chapter 7: Functions That pfm Provides
 
 ### 7.1 Whole Numbers and Sizes
 
-The bars of |x| give the absolute value. ⌊x⌋ rounds down to a whole number. ⌈x⌉, typed `:leftceiling` and `:rightceiling`, rounds up:
+The bars of |x| give the absolute value. ⌊x⌋ rounds down to a whole number. ⌈x⌉, typed `:leftceiling` and `:rightceiling`, rounds up. (`round` is in Section 2.2.)
 
     pfm> |3 - 10|
     7
@@ -1219,9 +1288,11 @@ The bars of |x| give the absolute value. ⌊x⌋ rounds down to a whole number. 
     pfm> C(5, 2)
     10
 
-`gcd` is more than 2000 years old. Euclid's method is this: the greatest common divisor of a and b is the same as that of b and the remainder when a is divided by b, and those numbers are smaller. It takes one line:
+`gcd` is more than 2000 years old. Euclid's method is this: the greatest common divisor of a and b is the same as that of b and the remainder when a is divided by b, and those numbers are smaller. That is a definition with two cases:
 
-    pfm> let g(a, b) = a if b = 0, g(b, a mod b) otherwise
+    pfm> let g(a, b) =
+    ...>     a if b = 0,
+    ...>     g(b, a mod b) otherwise
     pfm> g(12, 18)
     6
 
@@ -1359,12 +1430,13 @@ The exact answer is a very long fraction. The payment is after the `≈`, and it
 
 `distance` is from the point (x₁, y₁) to the point (x₂, y₂). `heron` is the area of a triangle, given its three sides.
 
-### A.3 Counting
+### A.3 Numbers
 
     triangular(n) = n(n + 1)/2
     P(n, r) = C(n, r) r!
+    round(x, d) = ⌊10ᵈx + 1/2⌋/10ᵈ if x ≥ 0, ⌈10ᵈx - 1/2⌉/10ᵈ otherwise
 
-`triangular` is the sum of the numbers from 1 to n. P(n, r) is the number of ways to arrange r things chosen from n.
+`triangular` is the sum of the numbers from 1 to n. P(n, r) is the number of ways to arrange r things chosen from n. `round` rounds x to d decimal places.
 
 ### A.4 Physics
 
@@ -1399,6 +1471,7 @@ Type a colon and any of these names. The menu needs only the start of one, such 
     ÷   divide, divided, dividedby, division, divisionsign, obelus, over
     =   equals, equal, equalsign, equalto, isequalto
     ≠   notequal, doesnotequal, isnotequalto, notequals, notequalto, unequal
+    ≈   approximately, about, almostequal, approximatelyequal, nearly, roughly
     <   lessthan, fewerthan, less, smallerthan
     >   greaterthan, biggerthan, greater, largerthan, more, morethan
     ≤   lessequal, atmost, lessthanorequal, lessthanorequalto, nogreaterthan, nomorethan

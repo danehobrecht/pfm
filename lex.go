@@ -23,6 +23,7 @@ type token struct {
 	kind  kind
 	text  string
 	num   *big.Rat
+	place *big.Rat // for tNum, what 1 in its last digit is worth, as 0.01 for 3.14; nil for a fraction or a repeating decimal
 	up    string   // for tSup, the exponent written plainly: ⁿ⁻¹ is n-1
 	exp   *big.Int // for tSup, the exponent when it is a whole number
 	sub   string   // for log, the base written below it, as in log₂; for Σ, Π, and ), a limit such as n=1

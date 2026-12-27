@@ -65,6 +65,18 @@ func TestKeys(t *testing.T) {
 	}
 }
 
+// TestStacked types a definition on several lines, and brings it back as one.
+func TestStacked(t *testing.T) {
+	keys := []string{"let f(x) = # sign", enter, "1 if x > 0,", enter, "0 otherwise", enter, enter, up, enter}
+	ed := &editor{in: bufio.NewReader(&typed{keys}), out: &screen{}, fd: -1}
+	for _, p := range []string{"pfm> ", morePrompt, morePrompt, morePrompt} {
+		ed.line(p)
+	}
+	if got, _ := ed.line("pfm> "); got != "let f(x) = 1 if x > 0, 0 otherwise" {
+		t.Errorf("the up arrow brings back %q", got)
+	}
+}
+
 // TestMouse points at, scrolls, and clicks the rows of the menu, which starts on the second row.
 func TestMouse(t *testing.T) {
 	const line = ":s"

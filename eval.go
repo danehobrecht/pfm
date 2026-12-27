@@ -23,10 +23,7 @@ func (c *calc) eval(n *node) (value, error) {
 	case "num", "bool":
 		return n.val, nil
 	case "letter":
-		if v, ok := c.local[n.name]; ok {
-			return v, nil
-		}
-		if v, ok := c.env.names[n.name]; ok {
+		if v, err := c.lookup(n.name); err == nil {
 			return v, nil // it has been given a value since
 		}
 		return letter(n.name), nil
@@ -56,6 +53,8 @@ func (c *calc) eval(n *node) (value, error) {
 	switch n.op {
 	case "call":
 		return c.call(n, vs)
+	case "≈":
+		return nearly(vs[0], vs[1], vs[2])
 	case "ratio":
 		return makeRatio(vs)
 	case "…":

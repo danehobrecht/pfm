@@ -3,6 +3,7 @@ package main
 import (
 	"errors"
 	"fmt"
+	"math/big"
 	"slices"
 	"strings"
 )
@@ -13,7 +14,7 @@ import (
 //	logic   = clause [(⇒ | ⇔) clause]
 //	clause  = not {∧ not} | not {∨ not}
 //	not     = ¬ not | (∀ | ∃) letter {, letter} ∈ union, logic | expr
-//	expr    = ratio {relop ratio}, where a relop is one of = ≠ < > ≤ ≥ ∈ ∉ ⊆ ⊈ ∣ ∤
+//	expr    = ratio ≈ decimal | ratio {relop ratio}, where a relop is one of = ≠ < > ≤ ≥ ∈ ∉ ⊆ ⊈ ∣ ∤
 //	ratio   = union {: union}
 //	union   = sum {∪ sum} | sum {∩ sum}
 //	sum     = [- | +] term {(+ | -) term}
@@ -34,11 +35,12 @@ import (
 
 // A node is one piece of a parsed line. Op is "num", "bool", "name", "call",
 // "letter", "cases", "chain", "mod", "Σ", "Π", "sequence", "set", "…", "filter", "image", "list", "¬", "∀", "∃", "neg", "pos", "^", "%", "!", "°", "abs", "floor", "ceil",
-// "root", "ratio", or a two-sided operator such as "+" or "≤".
+// "root", "ratio", "≈", or a two-sided operator such as "+" or "≤".
 type node struct {
 	op     string
 	val    value    // for num and bool
 	name   string   // for name and call, and the letter for Σ, ∀, and others that have one
+	place  *big.Rat // for num: what 1 in its last digit is worth, as 0.01 for 3.14, or nil if it is not a decimal
 	bare   string   // for call: the value after it, when it has no parentheses, as in sin x
 	closed bool     // written in parentheses
 	k      int      // for root: 2 for √, 3 for ∛
@@ -54,7 +56,6 @@ type parser struct {
 	params []string  // the values of the function being defined
 	self   *function // the function being defined, so it can call itself
 	abs    int       // how many |...| the parser is inside
-	note   string    // the comment at the end of the line
 	open   bool      // whether a letter with no value can stand for itself, as in algebra
 }
 
@@ -202,7 +203,7 @@ func (p *parser) wantValue(t token) error {
 	return fmt.Errorf("%s needs something before it", t.text)
 }
 
-var errApprox = errors.New("≈ is not supported yet; pfm shows the decimal with each answer, like √2 ≈ 1.414213562")
+var errApprox = errors.New("≈ goes before a decimal, and compares to the digits you write, like π ≈ 3.14")
 
 func word(t token) error {
 	switch t.text {

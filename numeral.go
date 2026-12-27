@@ -34,13 +34,14 @@ func number(rs []rune, i int) (token, int, error) {
 		}
 	}
 	n := atoi(whole + frac + rep)
-	d := pow10(len(frac))
+	d, place := pow10(len(frac)), pow10(-len(frac))
 	if rep != "" {
+		place = nil
 		n.Sub(n, atoi(whole+frac))
 		d.Mul(d, new(big.Rat).Sub(pow10(len(rep)), big.NewRat(1, 1)))
 	}
 	x := new(big.Rat).Quo(new(big.Rat).SetInt(n), d)
-	return token{kind: tNum, text: string(rs[i:j]), num: x}, j, nil
+	return token{kind: tNum, text: string(rs[i:j]), num: x, place: place}, j, nil
 }
 
 // fractions are the characters for fractions, as ½ is 1/2.
@@ -124,20 +125,20 @@ func based(rs []rune, i int) (token, int, error) {
 	for _, r := range rs[j:k] {
 		b = min(b*10+digit(r, subs), 99)
 	}
-	x, err := inBase(rs[i:j], int64(b))
+	x, place, err := inBase(rs[i:j], int64(b))
 	if b < 2 || b > 36 {
 		err = errors.New("a base must be from 2 to 36")
 	}
 	if err != nil && slices.ContainsFunc(rs[i:j], unicode.IsLetter) {
 		return token{}, i, nil // A₁ is a name, and 2A₁ is 2 × A₁
 	}
-	return token{kind: tNum, text: string(rs[i:k]), num: x}, k, err
+	return token{kind: tNum, text: string(rs[i:k]), num: x, place: place}, k, err
 }
 
 func isBaseDigit(r rune) bool { return isDigit(r) || 'A' <= r && r <= 'Z' }
 
-// inBase returns the number that digits, such as 1F.8, write in base b.
-func inBase(digits []rune, b int64) (*big.Rat, error) {
+// inBase returns the number that digits, such as 1F.8, write in base b, and what 1 in the last digit is worth.
+func inBase(digits []rune, b int64) (x, place *big.Rat, err error) {
 	n, d, base := new(big.Int), big.NewInt(1), big.NewInt(b)
 	point := false
 	for _, r := range digits {
@@ -150,7 +151,7 @@ func inBase(digits []rune, b int64) (*big.Rat, error) {
 			v = int64(r-'A') + 10
 		}
 		if v >= b {
-			return nil, fmt.Errorf("%c is not a digit in base %d", r, b)
+			return nil, nil, fmt.Errorf("%c is not a digit in base %d", r, b)
 		}
 		n.Mul(n, base)
 		n.Add(n, big.NewInt(v))
@@ -158,7 +159,7 @@ func inBase(digits []rune, b int64) (*big.Rat, error) {
 			d.Mul(d, base)
 		}
 	}
-	return new(big.Rat).SetFrac(n, d), nil
+	return new(big.Rat).SetFrac(n, d), new(big.Rat).SetFrac(big.NewInt(1), d), nil
 }
 
 func isDigit(r rune) bool { return '0' <= r && r <= '9' }

@@ -2,7 +2,9 @@
 
 pfm is a programming language whose notation is mathematics. You write a function as a book writes it:
 
-    pfm> let fib(n) = n if n < 2, fib(n - 1) + fib(n - 2) otherwise
+    pfm> let fib(n) =
+    ...>     n if n < 2,
+    ...>     fib(n - 1) + fib(n - 2) otherwise
     pfm> fib(100)
     354224848179261915075
 

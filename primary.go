@@ -18,7 +18,7 @@ func (p *parser) primary() (*node, error) {
 		if size(t.num) > limit {
 			return nil, errTooLarge
 		}
-		return &node{op: "num", val: t.num}, nil
+		return &node{op: "num", val: t.num, place: t.place}, nil
 	case t.kind == tName:
 		return p.letters(t)
 	case t.kind == tWord && (t.text == "true" || t.text == "false"):

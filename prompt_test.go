@@ -25,3 +25,15 @@ func TestPromptWords(t *testing.T) {
 		t.Errorf("got %q, want %q", out.String(), want)
 	}
 }
+
+// TestPromptGoesOn stacks a definition at the prompt, then leaves one unfinished with an empty line, and one at the end.
+func TestPromptGoesOn(t *testing.T) {
+	var out strings.Builder
+	prompt(newEnv(library), lines{bufio.NewScanner(strings.NewReader("let f(x) =  # sign\n1 if x > 0,\n\t0 otherwise\nf(3)\nlet g(x) =\n\n2 + 2 =\nlet h(x) =")), &out}, &out)
+	want := "Type ? for help.\npfm> " + morePrompt + morePrompt + "pfm> 1\n" +
+		"pfm> " + morePrompt + "= needs something after it\npfm> = needs something after it\n" +
+		"pfm> " + morePrompt + "= needs something after it\npfm> \n"
+	if out.String() != want {
+		t.Errorf("got %q, want %q", out.String(), want)
+	}
+}

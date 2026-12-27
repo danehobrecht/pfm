@@ -43,6 +43,22 @@ const clearScreen = "\x1b[H\x1b[2J"
 // promptWords work alone at the pfm> prompt, as ? does.
 var promptWords = []string{"exit", "quit", "clear", "help"}
 
+// morePrompt is shown in place of pfm> when a statement goes on. It indents the line.
+const morePrompt = "...>     "
+
+// finish reads the lines that finish a statement. An empty line ends it.
+func finish(text string, in reader) string {
+	for goesOn(text) {
+		line, _ := in.read(morePrompt)
+		line = uncommented(line)
+		if line == "" {
+			break
+		}
+		text += " " + line
+	}
+	return text
+}
+
 // prompt reads lines as they are typed and prints each result.
 // An error is printed too, and the prompt goes on. Names and functions carry over from line to line.
 // ? shows the help.
@@ -54,7 +70,7 @@ func prompt(e *env, in reader, w io.Writer) {
 		if !ok {
 			break
 		}
-		line = strings.TrimFunc(line, isBlank)
+		line = finish(uncommented(line), in)
 		switch {
 		case line == "?" || line == "help":
 			fmt.Fprint(w, help())
@@ -97,7 +113,7 @@ https://danehobrecht.github.io/pfm
 
 // table shows each symbol in listed with its name, in as many columns as fit.
 func table() string {
-	const column = 16 // the longest name, rightceiling, with its symbol and two spaces
+	const column = 16 // the longest name, approximately, with its symbol and a space
 	names := listed()
 	across := max(1, (graphWidth+1)/column)
 	text, line := "", ""

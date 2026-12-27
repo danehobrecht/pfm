@@ -58,6 +58,9 @@ func (p *parser) expr() (*node, error) {
 	if err != nil {
 		return nil, err
 	}
+	if p.isOp("≈") {
+		return p.approximately(a)
+	}
 	if !p.isRelop() {
 		return a, nil
 	}
