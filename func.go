@@ -63,11 +63,11 @@ type function struct {
 
 // A builtin is a function math already names, written in Go.
 type builtin struct {
-	name string
-	n    int      // how many values it takes
-	more bool     // whether it takes more than that, as max does
-	inv  *builtin // its inverse, as sin⁻¹ for sin
-	do   func(c *calc, args []value) (value, error)
+	names []string // the main name, then its others
+	n     int      // how many values it takes
+	more  bool     // whether it takes more than that, as max does
+	inv   *builtin // its inverse, as sin⁻¹ for sin
+	do    func(c *calc, args []value) (value, error)
 }
 
 func (f *function) arity() int { return len(f.params) }

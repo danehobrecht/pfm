@@ -225,6 +225,11 @@ var answerCases = []testCase{
 	{"sin(true)", "", "line 1: sin takes numbers, not true"},
 	{"f(1, 2", "", "line 1: f is not defined (use let f(x) = ...)"},
 	{"gcd(12,18)", "6\n", ""},
+	{"hcf(84, 88)\ngcf(12, 18, 24)", "4\n6\n", ""},
+	{"hcf 12", "", "line 1: gcd needs 2 values, like gcd(a, b)"},
+	{"cosec²(π/6)\narcsin(1/2)\narccos 0\narctan 1", "4\nπ/6 ≈ 0.5235987756\nπ/2 ≈ 1.570796327\nπ/4 ≈ 0.7853981634\n", ""},
+	{"let hcf(a) = 2a\nhcf(3)", "6\n", ""},
+	{":surd:9 + 3:index2:", "12\n", ""},
 	{"gcd(1,000, 5)", "", "line 1: write numbers without commas, like 1000; between values, put a space after the comma"},
 
 	// Defining by cases

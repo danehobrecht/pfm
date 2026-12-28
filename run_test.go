@@ -200,6 +200,30 @@ func TestLibrary(t *testing.T) {
 	}
 }
 
+// TestNames checks that no two symbols share a name, that no two builtins do, and that no builtin has a reserved word.
+func TestNames(t *testing.T) {
+	var names []string
+	for _, s := range symbols {
+		names = append(names, strings.Fields(s.names)...)
+	}
+	for _, f := range fills {
+		names = append(names, f.names...)
+	}
+	slices.Sort(names)
+	for i, name := range names[1:] {
+		if name == names[i] {
+			t.Errorf("two symbols are named %s", name)
+		}
+	}
+	for _, b := range builtins {
+		for _, name := range b.names {
+			if builtins[name] != b || reserved[name] {
+				t.Errorf("the builtin name %s is taken", name)
+			}
+		}
+	}
+}
+
 // FuzzRun checks that no input crashes pfm, and that every error names its line.
 func FuzzRun(f *testing.F) {
 	for _, c := range slices.Concat(cases, algebraCases, proofCases) {

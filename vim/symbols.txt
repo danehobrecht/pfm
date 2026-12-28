@@ -123,7 +123,9 @@ sym > biggerthan
 sym ⌈ ceil
 sym ⌈ ceiling
 sym } closebrace
+sym ) closebracket
 sym ⌉ closeceiling
+sym } closecurlybracket
 sym ⌋ closefloor
 sym ) closeparen
 sym ) closeparenthesis
@@ -160,6 +162,7 @@ sym ⌊ floor
 sym ∀ foreach
 sym ∀ forevery
 sym ¼ fourth
+sym . fullstop
 sym > greater
 sym ≥ greaterthanorequal
 sym ≥ greaterthanorequalto
@@ -178,6 +181,8 @@ sym ⊈ isnotsubsetof
 sym ⊆ issubsetof
 sym ¬ itisnottruethat
 sym > largerthan
+sym ( leftbracket
+sym { leftcurlybracket
 sym ( leftparenthesis
 sym < less
 sym ≤ lessthanorequal
@@ -186,6 +191,7 @@ sym | magnitude
 sym ∈ member
 sym ∈ memberof
 sym - minussign
+sym | modulus
 sym > more
 sym > morethan
 sym × multiplication
@@ -209,6 +215,7 @@ sym ≠ notequals
 sym ≠ notequalto
 sym ∅ nothing
 sym ⊈ notsubsetof
+sym ∅ nullset
 sym ÷ obelus
 sym ⅛ oneeighth
 sym ⅕ onefifth
@@ -222,7 +229,9 @@ sym ⅒ onetenth
 sym ⅓ onethird
 sym ⇒ onlyif
 sym { openbrace
+sym ( openbracket
 sym ⌈ openceiling
+sym { opencurlybracket
 sym ⌊ openfloor
 sym ( openparen
 sym ( openparenthesis
@@ -244,7 +253,10 @@ sym ℚ rationalnumbers
 sym ℝ real
 sym ℝ realnumbers
 sym ⁻¹ reciprocal
+sym ̅ recurring
 sym ̅ repeating
+sym ) rightbracket
+sym } rightcurlybracket
 sym ) rightparenthesis
 sym √ root
 sym ≈ roughly
@@ -259,6 +271,7 @@ sym ⊆ subsetof
 sym - subtract
 sym - subtraction
 sym Σ summation
+sym √ surd
 sym - takeaway
 sym ∃ thereexists
 sym ∃ thereis
@@ -273,7 +286,7 @@ sym ³ tothethird
 sym ≠ unequal
 sym | verticalbar
 sym ̅ vinculum
-fill n power superscript exponent
+fill n power superscript exponent index indices
 fill 2 sub subscript base
 raise 2 ²
 raise 3 ³

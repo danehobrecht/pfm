@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"math/big"
+	"strings"
 )
 
 // The functions math already names.
@@ -10,19 +11,20 @@ import (
 var builtins = newBuiltins()
 
 // logBase is log with a base written below it: log₂ 8. It takes the base, then the number.
-var logBase = &builtin{name: "log", n: 2, do: func(c *calc, a []value) (value, error) {
+var logBase = &builtin{names: []string{"log"}, n: 2, do: func(c *calc, a []value) (value, error) {
 	return logOf(a[0].(*big.Rat), a[1])
 }}
 
+// newBuiltins returns the builtins, each under all its names: the main one, then its others.
 func newBuiltins() map[string]*builtin {
-	one := func(name string, f func(*calc, value) (value, error)) *builtin {
-		return &builtin{name: name, n: 1, do: func(c *calc, a []value) (value, error) { return f(c, a[0]) }}
+	one := func(names string, f func(*calc, value) (value, error)) *builtin {
+		return &builtin{names: strings.Fields(names), n: 1, do: func(c *calc, a []value) (value, error) { return f(c, a[0]) }}
 	}
-	two := func(name string, f func(value, value) (value, error)) *builtin {
-		return &builtin{name: name, n: 2, do: func(c *calc, a []value) (value, error) { return f(a[0], a[1]) }}
+	two := func(names string, f func(value, value) (value, error)) *builtin {
+		return &builtin{names: strings.Fields(names), n: 2, do: func(c *calc, a []value) (value, error) { return f(a[0], a[1]) }}
 	}
-	many := func(name string, f func(value, value) (value, error)) *builtin {
-		return &builtin{name: name, n: 2, more: true, do: func(c *calc, a []value) (v value, err error) {
+	many := func(names string, f func(value, value) (value, error)) *builtin {
+		return &builtin{names: strings.Fields(names), n: 2, more: true, do: func(c *calc, a []value) (v value, err error) {
 			v = a[0]
 			for _, x := range a[1:] {
 				if v, err = f(v, x); err != nil {
@@ -32,26 +34,28 @@ func newBuiltins() map[string]*builtin {
 			return v, nil
 		}}
 	}
-	b := map[string]*builtin{
-		"sin":    one("sin", sinOf),
-		"cos":    one("cos", cosOf),
-		"tan":    one("tan", quotient("tan", sinOf, cosOf)),
-		"sec":    one("sec", quotient("sec", unit, cosOf)),
-		"csc":    one("csc", quotient("csc", unit, sinOf)),
-		"cot":    one("cot", quotient("cot", cosOf, sinOf)),
-		"ln":     one("ln", lnOf),
-		"log":    one("log", func(c *calc, v value) (value, error) { return logOf(big.NewRat(10, 1), v) }),
-		"factor": one("factor", factorOf),
-		"gcd":    many("gcd", gcdOf),
-		"lcm":    many("lcm", lcmOf),
-		"max":    many("max", func(a, b value) (value, error) { return pick(a, b, 1) }),
-		"min":    many("min", func(a, b value) (value, error) { return pick(a, b, -1) }),
-		"C":      two("C", choose),
+	sin, cos, tan := one("sin", sinOf), one("cos", cosOf), one("tan", quotient("tan", sinOf, cosOf))
+	sin.inv, cos.inv, tan.inv = one("sin⁻¹ arcsin", asinOf), one("cos⁻¹ arccos", acosOf), one("tan⁻¹ arctan", atanOf)
+	all := map[string]*builtin{}
+	for _, b := range []*builtin{
+		sin, cos, tan, sin.inv, cos.inv, tan.inv,
+		one("sec", quotient("sec", unit, cosOf)),
+		one("csc cosec", quotient("csc", unit, sinOf)),
+		one("cot", quotient("cot", cosOf, sinOf)),
+		one("ln", lnOf),
+		one("log", func(c *calc, v value) (value, error) { return logOf(big.NewRat(10, 1), v) }),
+		one("factor", factorOf),
+		many("gcd hcf gcf", gcdOf),
+		many("lcm", lcmOf),
+		many("max", func(a, b value) (value, error) { return pick(a, b, 1) }),
+		many("min", func(a, b value) (value, error) { return pick(a, b, -1) }),
+		two("C", choose),
+	} {
+		for _, name := range b.names {
+			all[name] = b
+		}
 	}
-	b["sin"].inv = one("sin⁻¹", asinOf)
-	b["cos"].inv = one("cos⁻¹", acosOf)
-	b["tan"].inv = one("tan⁻¹", atanOf)
-	return b
+	return all
 }
 
 func unit(c *calc, v value) (value, error) { return big.NewRat(1, 1), nil }

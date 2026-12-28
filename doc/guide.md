@@ -396,7 +396,7 @@ An exponent can be a fraction. Type `:power2/3` to raise 2/3:
     pfm> 8²ᐟ³
     4
 
-Nothing raised can be raised again. For an exponent such as the -x²/2 in the bell curve, use a function: after `let p(t) = eᵗ`, write `p(-x²/2)`.
+Nothing raised can be raised again. For an exponent such as the -x²/2 in the bell curve, do what a book does, and write exp(x) for eˣ: `exp(-x²/2)`.
 
 Some numbers have no exact form to write. The sine of 1 is one, and pfm gives the decimal alone:
 
@@ -1272,7 +1272,7 @@ The bars of |x| give the absolute value. ⌊x⌋ rounds down to a whole number. 
     pfm> ⌈17/5⌉
     4
 
-`max` and `min` pick the largest and the smallest of their values. `gcd` is the greatest common divisor, and `lcm` is the least common multiple. (`factor` is in Sections 4.6 and 5.2.) For example:
+`max` and `min` pick the largest and the smallest of their values. `gcd` is the greatest common divisor, and `lcm` is the least common multiple. Some books call the first one the highest common factor, or the greatest common factor, so you can also write `hcf` or `gcf`. (`factor` is in Sections 4.6 and 5.2.) For example:
 
     pfm> max(3, √10)
     √10 ≈ 3.16227766
@@ -1300,7 +1300,7 @@ When pfm provides a function, use it. But it is worth knowing how you would writ
 
 ### 7.2 Angles
 
-`sin`, `cos`, `tan`, `sec`, `csc`, and `cot` are built in. An angle is in radians unless you write °, which is `:degree`.
+`sin`, `cos`, `tan`, `sec`, `csc`, and `cot` are built in. For `csc` you can also write `cosec`. An angle is in radians unless you write °, which is `:degree`.
 
     pfm> sin 30°
     1/2 = 0.5
@@ -1322,7 +1322,7 @@ Powers and inverses go where a book puts them. ⁻¹ is `:inverse`.
     pfm> sin⁻¹(1/2)
     π/6 ≈ 0.5235987756
 
-Note that sin⁻¹ is the inverse of the sine, not 1/sin.
+Note that sin⁻¹ is the inverse of the sine, not 1/sin. Many books write arcsin instead, and so can you. `arccos` and `arctan` are the other two.
 
 A function with a single simple value needs no parentheses, so `sin x` is fine. Otherwise use them.
 
@@ -1435,8 +1435,9 @@ The exact answer is a very long fraction. The payment is after the `≈`, and it
     triangular(n) = n(n + 1)/2
     P(n, r) = C(n, r) r!
     round(x, d) = ⌊10ᵈx + 1/2⌋/10ᵈ if x ≥ 0, ⌈10ᵈx - 1/2⌉/10ᵈ otherwise
+    exp(x) = eˣ
 
-`triangular` is the sum of the numbers from 1 to n. P(n, r) is the number of ways to arrange r things chosen from n. `round` rounds x to d decimal places.
+`triangular` is the sum of the numbers from 1 to n. P(n, r) is the number of ways to arrange r things chosen from n. `round` rounds x to d decimal places. `exp` is for an exponent that is hard to write above an e.
 
 ### A.4 Physics
 
@@ -1479,14 +1480,14 @@ Type a colon and any of these names. The menu needs only the start of one, such 
     ²   squared, secondpower, square, tothesecond
     ³   cubed, cube, thirdpower, tothethird
     ⁻¹  inverse, inverseof, reciprocal, tothenegativeone
-    √   squareroot, radical, root, sqrt
+    √   squareroot, radical, root, sqrt, surd
     ∛   cuberoot, thirdroot
     ∜   fourthroot
     Σ   sum, Sigma, summation
     Π   product, Pi, productof
     !   factorial
     %   percent, pct, percentage, percentsign
-    |   absolute, abs, absolutevalue, magnitude, verticalbar
+    |   absolute, abs, absolutevalue, magnitude, modulus, verticalbar
     ⌊   leftfloor, floor, openfloor, rounddown
     ⌋   rightfloor, closefloor
     ⌈   leftceiling, ceil, ceiling, openceiling, roundup
@@ -1499,14 +1500,14 @@ Type a colon and any of these names. The menu needs only the start of one, such 
     ℤ   integers, integer
     ℚ   rationals, rational, rationalnumbers
     ℝ   reals, real, realnumbers
-    {   leftbrace, openbrace
-    }   rightbrace, closebrace
+    {   leftbrace, leftcurlybracket, openbrace, opencurlybracket
+    }   rightbrace, closebrace, closecurlybracket, rightcurlybracket
     …   ellipsis, andsoon, dots
     ∪   union
     ∩   intersection, intersect
     ⊆   subset, issubsetof, subsetof
     ⊈   notsubset, isnotsubsetof, notsubsetof
-    ∅   emptyset, empty, nothing
+    ∅   emptyset, empty, nothing, nullset
     ∣   divides, divisorof, isdivisorof
     ∤   notdivides, doesnotdivide, notdivisorof
     ¬   not, itisnottruethat, negation
@@ -1534,12 +1535,12 @@ Type a colon and any of these names. The menu needs only the start of one, such 
     ⅞   seveneighths
     ⅑   ninth, oneninth
     ⅒   tenth, onetenth
-    (   leftparen, leftparenthesis, openparen, openparenthesis
-    )   rightparen, closeparen, closeparenthesis, rightparenthesis
+    (   leftparen, leftbracket, leftparenthesis, openbracket, openparen, openparenthesis
+    )   rightparen, closebracket, closeparen, closeparenthesis, rightbracket, rightparenthesis
     ,   comma
-    .   point, decimal, decimalpoint, dot, period
+    .   point, decimal, decimalpoint, dot, fullstop, period
     :   ratio, colon
-    ◌̅   repeat, overline, repeating, vinculum
+    ◌̅   repeat, overline, recurring, repeating, vinculum
     α   alpha
     β   beta
     γ   gamma
@@ -1571,5 +1572,5 @@ Type a colon and any of these names. The menu needs only the start of one, such 
     Φ   Phi
     Ψ   Psi
     Ω   Omega
-    ⁿ   power, superscript, exponent, then a value
+    ⁿ   power, superscript, exponent, index, indices, then a value
     ₂   sub, subscript, base, then a value

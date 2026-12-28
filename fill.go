@@ -11,7 +11,7 @@ type fill struct {
 }
 
 var fills = []fill{
-	{[]string{"power", "superscript", "exponent"}, "n", power, "powers like :power2: or :power-1:"},
+	{[]string{"power", "superscript", "exponent", "index", "indices"}, "n", power, "powers like :power2: or :power-1:"},
 	{[]string{"sub", "subscript", "base"}, "2", lowered, "subscripts like :sub2: or :subk=1:"},
 }
 

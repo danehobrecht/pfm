@@ -164,6 +164,9 @@ func (p *parser) undefined(t token) error {
 // call reads a call of f, just after its name: f(5), gcd(12, 18), sin x,
 // sin²x, sin⁻¹ x, or log₂ 8.
 func (p *parser) call(t token, f callable) (*node, error) {
+	if b, ok := f.(*builtin); ok {
+		t.text = b.names[0] // so an error for hcf says gcd
+	}
 	f, name, power, err := p.raisedCall(t, f)
 	if err != nil {
 		return nil, err
@@ -212,7 +215,7 @@ func (p *parser) raisedCall(t token, f callable) (callable, string, *node, error
 	if err != nil {
 		return nil, "", nil, err
 	}
-	return b, b.name, nil, nil
+	return b, b.names[0], nil, nil
 }
 
 // inverse returns the inverse of f, as sin⁻¹ is for sin.
